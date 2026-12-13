@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.util.DisplayMetrics;
+import android.util.Log;
 import android.view.Gravity;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.DecelerateInterpolator;
@@ -35,8 +36,12 @@ public class PanneauService extends AccessibilityService {
     protected void onServiceConnected() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         reglages = new Reglages(this);
+        Log.i("BaytiiTV", "service connecté, touche=" + reglages.touche());
         // prépare le panneau en avance : la première pression sur la touche l'affiche tout de suite
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (cadre == null) creer(); }, 1500);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            try { if (cadre == null) creer(); Log.i("BaytiiTV", "panneau préchargé"); }
+            catch (Throwable e) { Log.e("BaytiiTV", "préchargement", e); }
+        }, 1500);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
@@ -46,6 +51,7 @@ public class PanneauService extends AccessibilityService {
     protected boolean onKeyEvent(KeyEvent ev) {
         if (apprentissage) return false; // l'écran Réglages reçoit la touche
         int k = ev.getKeyCode();
+        if (ev.getAction() == KeyEvent.ACTION_UP) Log.i("BaytiiTV", "touche " + k + " ouvert=" + ouvert);
         if (k == reglages.touche()) {
             if (ev.getAction() == KeyEvent.ACTION_UP) basculer();
             return true;
@@ -57,7 +63,10 @@ public class PanneauService extends AccessibilityService {
         return false;
     }
 
-    private void basculer() { if (ouvert) cacher(); else montrer(); }
+    private void basculer() {
+        try { if (ouvert) cacher(); else montrer(); }
+        catch (Throwable e) { Log.e("BaytiiTV", "erreur panneau", e); }
+    }
 
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private void creer() {
@@ -101,6 +110,7 @@ public class PanneauService extends AccessibilityService {
             try {
                 wm.addView(cadre, p);
             } catch (Exception e) {
+                Log.e("BaytiiTV", "addView impossible", e);
                 return;
             }
             cadre.setTranslationX(largeur * 0.6f);

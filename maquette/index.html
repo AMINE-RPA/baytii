@@ -55,6 +55,8 @@ svg{display:block}
   border:1px solid var(--line);font-size:13px;font-weight:500}
 .conn .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
 .conn.distance .dot{background:#4C7CF0}
+.conn.injoignable .dot{background:#D9534F}
+.conn.demo .dot{background:var(--muted)}
 .conn.connexion .dot{background:var(--amber);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.25}}
 
@@ -450,7 +452,7 @@ const ADHANS = [
 
 /* ================= État simulé ================= */
 const S = {
-  conn: 'maison', tab: 'home', room: 'Tout', detail: null, scene: null,
+  conn: 'demo', tab: 'home', room: 'Tout', detail: null, scene: null,
   modeNuit: false, ramadan: false, reveil: true,
   rappels: true, rappelMin: 10,
   adhan: true, adhanId: 'azeez', adhanPerso: null,
@@ -514,6 +516,7 @@ function nextPrayer() {
 }
 
 function stateText(d) {
+  if (d.unavail) return 'Indisponible';
   if (!d.on) return 'Éteinte';
   if (d.type === 'dimmer') return `${d.bri} %`;
   if (d.type === 'led') return `${LED_MODES[d.mode]} · ${d.bri} %`;
@@ -521,7 +524,7 @@ function stateText(d) {
   return 'Allumée';
 }
 const devIcon = (d, s) => I[{ dimmer: 'bulb', led: 'led', tv: 'tv', switch: d.id === 'plaque' ? 'cooktop' : 'door' }[d.type]](s);
-const connBadge = () => `<div class="conn ${S.conn}"><span class="dot"></span>${{ maison: 'Maison', distance: 'À distance', connexion: 'Connexion…' }[S.conn]}</div>`;
+const connBadge = () => `<div class="conn ${S.conn}"><span class="dot"></span>${{ maison: 'Maison', distance: 'À distance', connexion: 'Connexion…', injoignable: 'Injoignable', demo: 'Démo' }[S.conn]}</div>`;
 const sw = (on, attr) => `<button class="switch ${on ? 'on' : ''}" ${attr}><i></i></button>`;
 
 /* ================= Accueil ================= */
@@ -787,7 +790,7 @@ function applyLight(ms = 500) {
   }
   $('arcZone')?.classList.toggle('off', !d.on);
   $('dSwitch')?.classList.toggle('on', d.on);
-  patchHome();
+  patchHome(); haPush(S.detail);
 }
 function setBri(v, ms) {
   const d = S.d[S.detail];
@@ -850,7 +853,7 @@ function patchTV() {
   qsa('#detail [data-app]').forEach(b => b.classList.toggle('on', d.on && d.app === b.dataset.app));
   $('tvPower').className = `big-btn ${d.on ? '' : 'dark'}`;
   $('tvPower').innerHTML = `${I.power(18)} ${d.on ? 'Éteindre la TV' : 'Allumer la TV'}`;
-  patchHome();
+  patchHome(); haPush('tv');
 }
 
 function openDetail(id) {
@@ -877,7 +880,7 @@ function toggleDevice(id) {
   const d = S.d[id];
   d.on = !d.on; S.scene = null;
   if (S.detail === id) return d.type === 'tv' ? patchTV() : applyLight(600);
-  patchHome();
+  patchHome(); haPush(id);
 }
 
 /* ================= Prières ================= */
@@ -1083,7 +1086,7 @@ function selectDay(k) {
    Rien n'est écrit dans le code : le Wi-Fi, les adresses et le réseau ZeroTier sont saisis dans l'appli
    et gardés sur le téléphone. Dans la maquette, ils sont gardés dans le navigateur. */
 const CFG_KEY = 'baytii.acces';
-const CFG_VIDE = { ssid: '', local: '', zt: false, ztNet: '', ztHa: '' };
+const CFG_VIDE = { ssid: '', local: '', token: '', zt: false, ztNet: '', ztHa: '', map: null, scenes: null };
 function loadCfg() {
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CFG_KEY)); } catch { }
@@ -1099,9 +1102,10 @@ const CHECKS = {
   local: v => /^https?:\/\/[^\s/]+/.test(v) || 'Adresse du type http://192.168.1.10:8123',
   ztNet: v => /^[0-9a-f]{16}$/i.test(v) || 'L\'identifiant du réseau fait 16 caractères (0-9, a-f)',
   ztHa: v => /^(\d{1,3}\.){3}\d{1,3}(:\d+)?$/.test(v) || 'Adresse ZeroTier du serveur, du type 10.147.17.5',
+  token: v => !v || v.length > 30 || 'Jeton trop court : copiez-le en entier',
 };
 function cfgErrors(c = S.cfg) {
-  const keys = ['ssid', 'local', ...(c.zt ? ['ztNet', 'ztHa'] : [])];
+  const keys = ['ssid', 'local', 'token', ...(c.zt ? ['ztNet', 'ztHa'] : [])];
   return keys.map(k => [k, CHECKS[k](c[k])]).filter(([, r]) => r !== true);
 }
 const localOk = () => CHECKS.ssid(S.cfg.ssid) === true && CHECKS.local(S.cfg.local) === true;
@@ -1119,9 +1123,11 @@ function accesSheet() {
     <div class="field-row">${f('ssid', 'Wi-Fi de la maison', 'Nom du réseau Wi-Fi')}
       <button class="chip" data-wifi>Wi-Fi actuel</button></div>
     ${f('local', 'Adresse de Home Assistant', 'http://192.168.1.10:8123', 'inputmode="url"')}
+    ${f('token', 'Jeton d\'accès Home Assistant', 'Collez le jeton ici', 'type="password"')}
+    <p class="muted" style="margin:-4px 0 6px">${AIDE_JETON}</p>
     <h3>En dehors de la maison</h3>
     <div class="list"><div class="li"><div class="grow"><div class="t">Accès par ZeroTier</div>
-      <div class="s">Tunnel propre à l'appli, sans VPN sur le téléphone</div></div>${sw(c.zt, 'data-zt')}</div></div>
+      <div class="s">Pas encore actif dans cette version : réglages gardés pour plus tard</div></div>${sw(c.zt, 'data-zt')}</div></div>
     <div id="ztFields" style="${c.zt ? '' : 'display:none'}">
       ${f('ztNet', 'Identifiant du réseau ZeroTier', '16 caractères, ex. 8056c2e21c000001')}
       ${f('ztHa', 'Adresse de Home Assistant dans ZeroTier', 'ex. 10.147.17.5')}
@@ -1142,16 +1148,13 @@ function showErrors() {
   qsa('#sheet [data-cfg]').forEach(i => i.classList.toggle('bad', !!errs[i.dataset.cfg]));
   return Object.keys(errs).length === 0;
 }
-function testCfg() {
+async function testCfg() {
   const t = $('cfgTest');
   if (!showErrors()) { t.className = 'test ko'; t.textContent = 'Complétez les champs en rouge.'; return; }
   t.className = 'test'; t.textContent = 'Test en cours…';
-  setTimeout(() => {
-    const d = S.cfgDraft;
-    t.className = 'test ok';
-    t.innerHTML = `✓ Local : ${host(d.local)} répond · 12 ms` + (d.zt ? `<br>✓ ZeroTier : réseau ${d.ztNet.slice(0, 4)}…${d.ztNet.slice(-4)} · ${d.ztHa} répond · 85 ms` : '')
-      + '<br><span class="muted">Test simulé dans la maquette</span>';
-  }, 1100);
+  const d = S.cfgDraft, r = await haTest(d.local, d.token);
+  t.className = 'test ' + (r.ok ? 'ok' : 'ko');
+  t.innerHTML = r.texte + (d.zt ? '<br><span class="muted">ZeroTier : pas encore actif dans cette version.</span>' : '');
 }
 
 /* ---------- Profil (prénom, mosquée) ---------- */
@@ -1200,11 +1203,13 @@ function onbRender() {
       <div class="field-row">${f('ssid', 'Wi-Fi de la maison', 'Nom du réseau Wi-Fi')}<button class="chip" data-owifi>Wi-Fi actuel</button></div>
       ${f('local', 'Adresse de Home Assistant', 'http://192.168.1.10:8123', 'inputmode="url"')}`,
     ha: `${ic('globe')}<h1>Se connecter à Home Assistant</h1>
-      <p class="lead">La page de connexion de votre Home Assistant s'ouvre. Entrez-y votre identifiant et votre mot de passe : l'appli ne les voit pas, elle reçoit seulement une autorisation.</p>
-      <div class="list"><div class="li"><div class="grow"><div class="t">Serveur</div><div class="s">${esc(host(c.local))}</div></div></div></div>
-      ${S.onbHa ? '<div class="ok-line">✓ Connecté à Home Assistant</div>' : '<button class="big-btn" data-oha>Ouvrir la page de connexion</button>'}`,
+      <p class="lead">L'appli a besoin d'un jeton d'accès. Il reste sur ce téléphone.</p>
+      <p class="muted" style="margin:-12px 0 16px">${AIDE_JETON}</p>
+      ${f('token', 'Jeton d\'accès', 'Collez le jeton ici', 'type="password"')}
+      <div class="test" id="onbTest">${S.onbHa ? '<span style="color:var(--ok)">✓ Connecté à Home Assistant</span>' : ''}</div>
+      <button class="big-btn" data-oha style="height:46px;font-size:14px">Vérifier la connexion</button>`,
     distance: `${ic('globe')}<h1>En dehors de la maison</h1>
-      <p class="lead">Ailleurs, l'appli passe par ZeroTier, dans l'appli seulement : pas de VPN à allumer sur le téléphone.</p>
+      <p class="lead">Ailleurs, l'appli passera par ZeroTier, dans l'appli seulement : pas de VPN à allumer sur le téléphone. Cette partie arrive dans une prochaine version : vos réglages sont gardés en attendant.</p>
       <div class="list"><div class="li"><div class="grow"><div class="t">Accès par ZeroTier</div>
         <div class="s">Facultatif, réglable plus tard</div></div>${sw(c.zt, 'data-ozt')}</div></div>
       <div id="oztFields" style="${c.zt ? '' : 'display:none'};margin-top:14px">
@@ -1224,12 +1229,12 @@ function onbRender() {
       <p class="lead">Vous pourrez modifier ces informations à tout moment dans les Réglages.</p>
       <div class="list recap">
         <div class="li"><div class="grow"><div class="t">Wi-Fi de la maison</div><div class="s">${esc(c.ssid)}</div></div></div>
-        <div class="li"><div class="grow"><div class="t">Home Assistant</div><div class="s">${esc(host(c.local))}</div></div></div>
+        <div class="li"><div class="grow"><div class="t">Home Assistant</div><div class="s">${esc(host(c.local))} · ${S.onbHa ? 'connecté' : 'mode démo pour l\'instant'}</div></div></div>
         <div class="li"><div class="grow"><div class="t">À distance</div><div class="s">${c.zt ? 'ZeroTier · réseau ' + esc(c.ztNet.slice(0, 4)) + '…' + esc(c.ztNet.slice(-4)) : 'Non configuré'}</div></div></div>
         <div class="li"><div class="grow"><div class="t">Mosquée</div><div class="s">${esc(o.mosquee)}</div></div></div>
       </div>`,
   };
-  const facultatif = { localisation: 'Plus tard', notifs: 'Plus tard' }[k];
+  const facultatif = { localisation: 'Plus tard', ha: 'Plus tard', notifs: 'Plus tard' }[k];
   $('onb').innerHTML = `
     <div class="dots">${ONB.slice(1).map((_, i) => `<i class="${i < S.onb ? 'on' : ''}"></i>`).join('')}</div>
     <div class="body" key="${k}">${etapes[k]}</div>
@@ -1250,13 +1255,13 @@ function onbNext(skip) {
   const k = ONB[S.onb], o = S.onbData;
   if (k === 'prenom' && !o.nom.trim()) { $('onb').querySelector('[data-onom]').classList.add('bad'); return toast('Indiquez votre prénom'); }
   if (k === 'maison' && !onbErrors(['ssid', 'local'])) return toast('Complétez les champs en rouge');
-  if (k === 'ha' && !S.onbHa) return toast('Connectez-vous d\'abord à Home Assistant');
+  if (k === 'ha' && !S.onbHa && !skip) return toast('Vérifiez la connexion, ou choisissez « Plus tard »');
   if (k === 'distance' && S.cfgDraft.zt && !onbErrors(['ztNet', 'ztHa'])) return toast('Complétez les champs en rouge, ou désactivez ZeroTier');
   if (k === 'mosquee' && !o.mosquee.trim()) return toast('Choisissez une mosquée');
   if (k === 'fin') {
     S.cfg = { ...S.cfgDraft }; saveCfg();
     Object.assign(S.profil, { nom: o.nom.trim(), mosquee: o.mosquee.trim(), fait: true }); saveProfil();
-    $('onb').classList.add('hidden'); renderAll(); return;
+    $('onb').classList.add('hidden'); renderAll(); haConnect(); return;
   }
   S.onb++; onbRender();
 }
@@ -1266,7 +1271,12 @@ $('onb').addEventListener('click', e => {
   if (q('[data-oprev]')) { S.onb--; return onbRender(); }
   if (q('[data-oloc]')) { S.onbLoc = true; toast('Localisation autorisée (simulé)'); return onbRender(); }
   if (q('[data-onotif]')) { S.onbNotif = true; toast('Notifications autorisées (simulé)'); return onbRender(); }
-  if (q('[data-oha]')) { S.onbHa = true; toast('Connexion réussie (simulé)'); return onbRender(); }
+  if (q('[data-oha]')) {
+    const t = $('onbTest'), c = S.cfgDraft;
+    if (!c.token) return toast('Collez d\'abord le jeton');
+    t.className = 'test'; t.textContent = 'Test en cours…';
+    return haTest(c.local, c.token).then(r => { S.onbHa = r.ok; t.className = 'test ' + (r.ok ? 'ok' : 'ko'); t.innerHTML = r.texte; });
+  }
   if (q('[data-owifi]')) { S.cfgDraft.ssid = 'MaBox-1234'; qs('#onb [data-ocfg="ssid"]').value = 'MaBox-1234'; return toast('Wi-Fi actuel détecté (exemple)'); }
   if (q('[data-ozt]')) { const c = S.cfgDraft; c.zt = !c.zt; q('[data-ozt]').classList.toggle('on', c.zt); $('oztFields').style.display = c.zt ? '' : 'none'; return; }
   if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
@@ -1282,7 +1292,10 @@ $('onb').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.ma
 function reglagesHTML() {
   const cf = S.cfg;
   const c = {
-    maison:    { ic: I.wifi(24),  t: 'Connexion locale',     s: localOk() ? `Wi-Fi ${cf.ssid} détecté` : 'Wi-Fi de la maison à configurer', path: localOk() ? `Téléphone → ${host(cf.local)} · 12 ms` : 'Adresse de Home Assistant à configurer' },
+    demo:        { ic: I.home(24),  t: 'Mode démo', s: 'Appareils simulés', path: 'Ajoutez le jeton Home Assistant dans « Accès » pour piloter votre maison' },
+    injoignable: { ic: I.globe(24), t: 'Home Assistant injoignable', s: HA.err === 'jeton' ? 'Jeton refusé : vérifiez-le dans « Accès »' : `Pas de réponse de ${host(cf.local)}`,
+                   path: 'Hors de la maison ? L\'accès à distance (ZeroTier) arrive dans une prochaine version' },
+    maison:    { ic: I.wifi(24),  t: 'Connexion locale',     s: HA.ok ? `Home Assistant ${HA.version} · ${HA.nb} entités` : 'Wi-Fi de la maison à configurer', path: localOk() ? `Téléphone → ${host(cf.local)} · ${HA.ping ?? '–'} ms` : 'Adresse de Home Assistant à configurer' },
     distance:  { ic: I.globe(24), t: 'Connexion à distance', s: 'Hors de la maison · tunnel ZeroTier de l\'appli', path: `Appli → ZeroTier → ${cf.ztHa} · 85 ms` },
     connexion: { ic: I.globe(24), t: 'Connexion…',           s: 'Changement de réseau détecté', path: 'Recherche du meilleur chemin…' },
   }[S.conn];
@@ -1291,7 +1304,7 @@ function reglagesHTML() {
   <div class="conn-card">
     <div class="head"><div class="ic">${c.ic}</div><div><div class="t">${c.t}</div><div class="s">${c.s}</div></div></div>
     <div class="path">${c.path}</div>
-    <button class="big-btn" data-simconn style="margin-top:14px;height:44px;font-size:14px">${S.conn === 'maison' ? 'Simuler : je quitte la maison' : 'Simuler : je rentre à la maison'}</button>
+    ${S.conn === 'demo' ? '' : `<button class="big-btn" data-haretry style="margin-top:14px;height:44px;font-size:14px">Se reconnecter</button>`}
   </div>
   <div class="row-title"><h2>Profil</h2></div>
   <div class="list" style="margin-bottom:24px">
@@ -1302,7 +1315,9 @@ function reglagesHTML() {
   <div class="row-title"><h2>Connexion</h2></div>
   <div class="list" style="margin-bottom:24px">
     <div class="li click" data-sheet="acces"><span>${I.globe()}</span><div class="grow"><div class="t">Accès à distance</div>
-      <div class="s">${distOk() ? `ZeroTier · réseau ${cf.ztNet.slice(0, 4)}…${cf.ztNet.slice(-4)}` : cf.zt ? 'ZeroTier · à compléter' : 'Non configuré'}</div></div><span class="chev">${I.chev(18)}</span></div>
+      <div class="s">${cf.token ? 'Jeton enregistré' : 'Jeton à ajouter'} · ${distOk() ? `ZeroTier ${cf.ztNet.slice(0, 4)}…${cf.ztNet.slice(-4)}` : 'ZeroTier non configuré'}</div></div><span class="chev">${I.chev(18)}</span></div>
+    <div class="li click" data-sheet="appareils"><span>${I.bulb()}</span><div class="grow"><div class="t">Appareils Home Assistant</div>
+      <div class="s">${HA.ok ? `${Object.values(cf.map || {}).filter(Boolean).length} appareils et ${Object.values(cf.scenes || {}).filter(Boolean).length} scènes associés` : 'Disponible une fois connecté'}</div></div><span class="chev">${I.chev(18)}</span></div>
   </div>
   <div class="row-title"><h2>Apparence</h2></div>
   <div class="seg" style="margin-bottom:24px">${[['clair', 'Clair'], ['sombre', 'Sombre'], ['auto', 'Automatique']].map(([k, t]) =>
@@ -1318,8 +1333,188 @@ function reglagesHTML() {
     <button class="li click" data-notif="iftar"><span>${I.bell()}</span><div class="grow"><div class="t">Ramadan</div><div class="s">Iftar à l'heure du Maghrib</div></div></button>
   </div>
   <button class="big-btn" data-onbrestart style="height:44px;font-size:14px;margin-top:26px">Refaire la configuration de départ</button>
-  <p class="muted" style="text-align:center;margin-top:18px">Maquette v0.3 · appareils simulés</p>`;
+  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.4 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
 }
+
+/* ================= Home Assistant (connexion réelle) =================
+   L'appli parle à Home Assistant par son WebSocket, avec un jeton d'accès gardé sur le téléphone.
+   Sans jeton (ou dans le navigateur, sur le site), elle reste en mode démo avec des appareils simulés.
+   Les appareils de l'appli sont associés à des entités de Home Assistant (devinées au premier lancement,
+   modifiables dans Réglages → Appareils Home Assistant) : rien n'est écrit en dur dans le code. */
+const AIDE_JETON = 'Dans Home Assistant : cliquez sur votre nom en bas à gauche, onglet « Sécurité », puis « Jetons d\'accès longue durée » → « Créer un jeton ».';
+const HA = { ws: null, n: 1, wait: {}, states: {}, ok: false, lastSync: {}, timer: {}, retry: null };
+const wsUrl = u => u.trim().replace(/^http/i, 'ws').replace(/\/+$/, '') + '/api/websocket';
+const rgbHex = c => '#' + c.map(x => x.toString(16).padStart(2, '0')).join('').toUpperCase();
+const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+
+// Ouvre le WebSocket et s'authentifie. Échec : 'injoignable', 'jeton' ou 'adresse'.
+function haOpen(url, token, ms = 2500) {
+  return new Promise((res, rej) => {
+    let ws, fini = false;
+    const stop = (e) => { if (fini) return; fini = true; clearTimeout(t); try { ws.close(); } catch { } rej(e); };
+    try { ws = new WebSocket(wsUrl(url)); } catch { return rej('adresse'); }
+    const t = setTimeout(() => stop('injoignable'), ms);
+    ws.onerror = () => stop('injoignable');
+    ws.onclose = () => stop('injoignable');
+    ws.onmessage = ev => {
+      const m = JSON.parse(ev.data);
+      if (m.type === 'auth_required') ws.send(JSON.stringify({ type: 'auth', access_token: token }));
+      else if (m.type === 'auth_invalid') stop('jeton');
+      else if (m.type === 'auth_ok') { fini = true; clearTimeout(t); ws.onmessage = ws.onerror = ws.onclose = null; res({ ws, version: m.ha_version }); }
+    };
+  });
+}
+async function haTest(url, token) {
+  if (!token) return { ok: false, texte: 'Ajoutez le jeton pour tester la connexion.' };
+  const t0 = performance.now();
+  try {
+    const { ws, version } = await haOpen(url, token, 4000);
+    ws.close();
+    return { ok: true, texte: `✓ Home Assistant ${esc(version)} répond sur ${esc(host(url))} · ${Math.round(performance.now() - t0)} ms` };
+  } catch (e) {
+    return { ok: false, texte: e === 'jeton' ? '✕ Jeton refusé par Home Assistant : recopiez-le en entier.'
+      : `✕ Pas de réponse de ${esc(host(url))}. Êtes-vous sur le Wi-Fi de la maison ? L'adresse est-elle la bonne ?` };
+  }
+}
+function haCall(msg) {
+  return new Promise((res, rej) => {
+    if (!HA.ws || HA.ws.readyState !== 1) return rej('ferme');
+    const id = HA.n++;
+    HA.wait[id] = { res, rej };
+    HA.ws.send(JSON.stringify({ ...msg, id }));
+    setTimeout(() => { if (HA.wait[id]) { delete HA.wait[id]; rej('delai'); } }, 10000);
+  });
+}
+const svc = (domain, service, entity_id, data = {}) =>
+  haCall({ type: 'call_service', domain, service, target: { entity_id }, service_data: data })
+    .catch(() => toast('Home Assistant n\'a pas pu exécuter l\'ordre'));
+
+async function haConnect() {
+  clearTimeout(HA.retry);
+  const c = S.cfg;
+  if (!c.token || CHECKS.local(c.local) !== true) { HA.ok = false; S.conn = 'demo'; return renderAll(); }
+  try { HA.ws?.close(); } catch { }
+  S.conn = 'connexion'; renderAll();
+  const t0 = performance.now();
+  try {
+    // 1,5 s : au-delà, on considère que la maison n'est pas joignable en local.
+    const { ws, version } = await haOpen(c.local, c.token, 1500);
+    HA.ping = Math.round(performance.now() - t0); HA.version = version; HA.ws = ws;
+    ws.onmessage = ev => haMessage(JSON.parse(ev.data));
+    ws.onclose = () => { if (HA.ws !== ws) return; HA.ok = false; S.conn = 'connexion'; renderAll(); HA.retry = setTimeout(haConnect, 3000); };
+    const etats = await haCall({ type: 'get_states' });
+    HA.states = Object.fromEntries(etats.map(x => [x.entity_id, x])); HA.nb = etats.length;
+    if (!c.map) { c.map = haDeviner(DEV_DOMAINS, Object.fromEntries(Object.values(S.d).map(d => [d.id, d.name])), d => DEV_DOMAINS[S.d[d].type]); }
+    if (!c.scenes) { c.scenes = haDeviner(null, Object.fromEntries(SCENES.map(x => [x.id, x.name])), () => SCENE_DOMAINS); }
+    saveCfg();
+    await haCall({ type: 'subscribe_events', event_type: 'state_changed' });
+    HA.ok = true; HA.err = null; S.conn = 'maison';
+    Object.keys(S.d).forEach(id => haPull(id));
+  } catch (e) {
+    HA.ok = false; HA.err = e; S.conn = 'injoignable';
+    HA.retry = setTimeout(haConnect, 15000);
+  }
+  renderAll();
+  if (S.detail) openDetail(S.detail);
+}
+function haMessage(m) {
+  if (m.type === 'result' && HA.wait[m.id]) { const w = HA.wait[m.id]; delete HA.wait[m.id]; return m.success ? w.res(m.result) : w.rej(m.error); }
+  if (m.type === 'event' && m.event?.event_type === 'state_changed') {
+    const { entity_id, new_state } = m.event.data;
+    if (new_state) HA.states[entity_id] = new_state;
+    for (const [id, eid] of Object.entries(S.cfg.map || {})) if (eid === entity_id) haPull(id, true);
+  }
+}
+const instant = d => JSON.stringify({ on: d.on, bri: d.bri, playing: d.playing, vol: d.vol, color: d.color, mode: d.mode });
+
+// Home Assistant → appli
+function haPull(id, anim) {
+  const d = S.d[id], eid = S.cfg.map?.[id], st = eid && HA.states[eid];
+  d.unavail = false;
+  if (!st) return;
+  d.unavail = st.state === 'unavailable' || st.state === 'unknown';
+  const a = st.attributes || {};
+  if (d.type === 'tv') {
+    d.on = !['off', 'standby', 'unavailable', 'unknown'].includes(st.state);
+    d.playing = st.state === 'playing';
+    d.app = a.app_name || a.source || d.app;
+    if (a.volume_level != null) d.vol = Math.round(a.volume_level * 100);
+  } else {
+    d.on = st.state === 'on';
+    if (d.type !== 'switch' && a.brightness != null) d.bri = Math.max(1, Math.round(a.brightness / 2.55));
+    if (d.type === 'led' && a.rgb_color && d.mode === 'couleur') d.color = rgbHex(a.rgb_color);
+  }
+  HA.lastSync[id] = instant(d);
+  if (!anim || (drag && S.detail === id)) return;
+  if (S.detail === id) d.type === 'tv' ? patchTV() : applyLight(400);
+  else patchHome();
+}
+// Appli → Home Assistant (regroupé sur 300 ms, et seulement si quelque chose a changé)
+function haPush(id) {
+  const eid = HA.ok && S.cfg.map?.[id];
+  if (!eid) return;
+  clearTimeout(HA.timer[id]);
+  HA.timer[id] = setTimeout(() => {
+    const d = S.d[id], now = instant(d);
+    if (now === HA.lastSync[id]) return;
+    const prev = HA.lastSync[id] ? JSON.parse(HA.lastSync[id]) : {};
+    HA.lastSync[id] = now;
+    if (d.type === 'tv') {
+      if (d.on !== prev.on) return svc('media_player', d.on ? 'turn_on' : 'turn_off', eid);
+      if (d.on && d.playing !== prev.playing) svc('media_player', 'media_play_pause', eid);
+      if (d.vol !== prev.vol) svc('media_player', 'volume_set', eid, { volume_level: d.vol / 100 });
+      return;
+    }
+    if (!d.on) return svc('homeassistant', 'turn_off', eid);
+    if (eid.startsWith('light.') && d.type !== 'switch') {
+      const data = { brightness_pct: d.bri };
+      if (d.type === 'led' && d.mode === 'couleur') data.rgb_color = hexRgb(d.color);
+      if (d.type === 'led' && d.mode === 'blanc') data.color_temp_kelvin = 2700;
+      return svc('light', 'turn_on', eid, data);
+    }
+    svc('homeassistant', 'turn_on', eid);
+  }, 300);
+}
+
+// Association automatique par le nom : chaque mot du nom de l'appareil trouvé dans l'entité rapporte un point.
+const DEV_DOMAINS = { dimmer: ['light'], led: ['light'], switch: ['light', 'switch'], tv: ['media_player'] };
+const SCENE_DOMAINS = ['script', 'scene', 'input_button', 'button', 'automation'];
+const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function haDeviner(_, noms, domainesDe) {
+  const paires = [];
+  for (const [id, nom] of Object.entries(noms)) {
+    const mots = norm(nom).split(/[^a-z0-9]+/).filter(m => m.length > 1 && m !== 'de');
+    for (const st of Object.values(HA.states)) {
+      if (!domainesDe(id).includes(st.entity_id.split('.')[0])) continue;
+      const cible = norm(st.entity_id + ' ' + (st.attributes?.friendly_name || ''));
+      const score = mots.filter(m => cible.includes(m)).length;
+      if (score) paires.push({ id, eid: st.entity_id, score, long: st.entity_id.length });
+    }
+  }
+  paires.sort((a, b) => b.score - a.score || a.long - b.long);
+  const res = Object.fromEntries(Object.keys(noms).map(k => [k, null])), pris = new Set();
+  for (const p of paires) if (!res[p.id] && !pris.has(p.eid)) { res[p.id] = p.eid; pris.add(p.eid); }
+  return res;
+}
+function appareilsSheet() {
+  if (!HA.ok) return toast('Connectez d\'abord Home Assistant');
+  const opts = (domaines, choisi) => ['<option value="">— Aucun (simulé)</option>', ...Object.values(HA.states)
+    .filter(x => domaines.includes(x.entity_id.split('.')[0]))
+    .sort((a, b) => a.entity_id.localeCompare(b.entity_id))
+    .map(x => `<option value="${esc(x.entity_id)}" ${x.entity_id === choisi ? 'selected' : ''}>${esc(x.attributes?.friendly_name || x.entity_id)} · ${esc(x.entity_id)}</option>`)].join('');
+  openSheet(`
+    <h2>Appareils Home Assistant</h2>
+    <p class="sub">Choisissez l'entité de Home Assistant pilotée par chaque appareil et chaque scène de l'appli.</p>
+    <h3>Appareils</h3>
+    ${Object.values(S.d).map(d => `<label class="field"><span>${esc(d.name)}</span>
+      <select class="in" data-map="${d.id}">${opts(DEV_DOMAINS[d.type], S.cfg.map?.[d.id])}</select></label>`).join('')}
+    <h3>Scènes</h3>
+    ${SCENES.map(x => `<label class="field"><span>${esc(x.name)}</span>
+      <select class="in" data-mapsc="${x.id}">${opts(SCENE_DOMAINS, S.cfg.scenes?.[x.id])}</select></label>`).join('')}
+    <button class="done-btn" data-savemap>Enregistrer</button>`);
+}
+// Retour dans l'appli : on vérifie la connexion.
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.cfg?.token && !HA.ok) haConnect(); });
 
 /* ================= Rendu général ================= */
 const TABS = [['home', 'Accueil', 'home'], ['prieres', 'Prières', 'crescent'], ['energie', 'Énergie', 'bolt'], ['reglages', 'Réglages', 'sliders']];
@@ -1363,14 +1558,21 @@ function notify(kind) {
 }
 
 function runScene(id) {
+  const nom = SCENES.find(s => s.id === id).name, eid = HA.ok && S.cfg.scenes?.[id];
+  if (eid) {
+    const dom = eid.split('.')[0];
+    const service = { script: 'turn_on', scene: 'turn_on', input_button: 'press', button: 'press', automation: 'trigger' }[dom];
+    svc(dom, service, eid).then(() => toast(`Scène ${nom} lancée`));
+    S.scene = id === 'dodo' ? null : id; return patchHome();
+  }
   const d = S.d;
   if (id === 'cinema') { Object.assign(d.tv, { on: true, playing: true }); d.salon.on = false; d.entree.on = false; Object.assign(d.led, { on: true, mode: 'ambi' }); }
   if (id === 'detente') Object.assign(d.led, { on: true, mode: 'ambi' });
   if (id === 'dodo') for (const x of Object.values(d)) x.on = false;
   if (id === 'fajr') { Object.assign(d.salon, { on: true, bri: d.salon.fajr }); Object.assign(d.led, { on: true, mode: 'blanc', bri: d.led.fajr }); d.entree.on = true; }
   S.scene = id === 'dodo' ? null : id;
-  patchHome();
-  toast(`Scène ${SCENES.find(s => s.id === id).name} activée`);
+  patchHome(); Object.keys(d).forEach(haPush);
+  toast(`Scène ${nom} activée`);
 }
 
 function simConn() {
@@ -1412,7 +1614,7 @@ $('phone').addEventListener('click', e => {
     S.theme = el.dataset.theme; try { localStorage.setItem(THEME_KEY, S.theme); } catch { }
     applyTheme(); qsa('[data-theme]').forEach(b => b.classList.toggle('on', b === el)); return;
   }
-  if ((el = q('[data-sheet]'))) return { rappel: rappelSheet, adhan: adhanSheet, acces: accesSheet, nom: nomSheet }[el.dataset.sheet]();
+  if ((el = q('[data-sheet]'))) return { rappel: rappelSheet, adhan: adhanSheet, acces: accesSheet, nom: nomSheet, appareils: appareilsSheet }[el.dataset.sheet]();
   if (q('[data-zt]')) {
     const d = S.cfgDraft; d.zt = !d.zt;
     q('[data-zt]').classList.toggle('on', d.zt);
@@ -1431,9 +1633,15 @@ $('phone').addEventListener('click', e => {
     S.profil.nom = v; saveProfil(); closeSheet(); renderTab('home'); return toast('Prénom enregistré');
   }
   if (q('[data-onbrestart]')) return onbStart();
+  if (q('[data-haretry]')) return haConnect();
+  if (q('[data-savemap]')) {
+    qsa('#sheet select[data-map]').forEach(x => { S.cfg.map[x.dataset.map] = x.value || null; });
+    qsa('#sheet select[data-mapsc]').forEach(x => { S.cfg.scenes[x.dataset.mapsc] = x.value || null; });
+    saveCfg(); Object.keys(S.d).forEach(id => haPull(id)); closeSheet(); renderAll(); return toast('Appareils associés');
+  }
   if (q('[data-savecfg]')) {
     if (!showErrors()) return toast('Complétez les champs en rouge');
-    S.cfg = { ...S.cfgDraft }; saveCfg(); closeSheet(); return toast('Accès enregistré');
+    S.cfg = { ...S.cfgDraft }; saveCfg(); closeSheet(); toast('Accès enregistré'); return haConnect();
   }
   if ((el = q('[data-step]'))) return setRappel(S.rappelMin + +el.dataset.step);
   if ((el = q('[data-rap]'))) return setRappel(+el.dataset.rap);
@@ -1562,6 +1770,7 @@ document.addEventListener('pointerup', () => {
   }
   else if (drag?.type === 'arc' && d.step) setBri(snap(d, d.bri), 300);
   else if (drag?.type === 'hs' && d.step) setFajr(snap(d, d.fajr), 300);
+  if (drag?.type === 'dial') haPush('tv');
   drag = null;
 });
 
@@ -1591,7 +1800,7 @@ applyTheme();
 if (window.Capacitor) document.body.classList.add('native');
 S.profil = loadProfil();
 fitPhone(); renderAll(); tick();
-if (!S.profil.fait) onbStart();
+if (!S.profil.fait) onbStart(); else haConnect();
 </script>
 </body>
 </html>

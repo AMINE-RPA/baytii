@@ -2,5 +2,9 @@
   "appId": "fr.baytii.app",
   "appName": "Baytii",
   "webDir": "www",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
   "android": { "backgroundColor": "#F5F0EC" }
 }

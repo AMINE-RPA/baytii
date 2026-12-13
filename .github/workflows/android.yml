@@ -38,5 +38,5 @@ jobs:
           files: baytii.apk
           name: Baytii ${{ github.ref_name }}
           body: |
-            Version maquette de l'appli (appareils simulés), dans une WebView Android.
+            Interface Baytii dans une WebView Android. Connexion réelle à Home Assistant en local (jeton d'accès) ; sans jeton, mode démo. Accès à distance ZeroTier pas encore actif.
             Installation : téléchargez baytii.apk sur le téléphone, ouvrez-le et autorisez l'installation si Android le demande.

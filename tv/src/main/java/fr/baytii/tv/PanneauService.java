@@ -28,12 +28,15 @@ public class PanneauService extends AccessibilityService {
     private WebView web;
     private Reglages reglages;
     private boolean ouvert = false;
+    private boolean pageChargee = false;
     private int largeur;
 
     @Override
     protected void onServiceConnected() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
         reglages = new Reglages(this);
+        // prépare le panneau en avance : la première pression sur la touche l'affiche tout de suite
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> { if (cadre == null) creer(); }, 1500);
     }
 
     @Override public void onAccessibilityEvent(AccessibilityEvent e) { }
@@ -72,6 +75,13 @@ public class PanneauService extends AccessibilityService {
         Pont pont = new Pont(reglages, this::cacher);
         pont.attacher(web);
         web.addJavascriptInterface(pont, "Baytii");
+        web.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                pageChargee = true;
+                if (ouvert) v.evaluateJavascript("window.ouverture && window.ouverture()", null);
+            }
+        });
         web.loadUrl("file:///android_asset/panneau.html");
         cadre.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
     }
@@ -99,7 +109,7 @@ public class PanneauService extends AccessibilityService {
         ouvert = true;
         cadre.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start();
         web.requestFocus();
-        web.evaluateJavascript("window.ouverture && window.ouverture()", null);
+        if (pageChargee) web.evaluateJavascript("window.ouverture && window.ouverture()", null);
     }
 
     private void cacher() {

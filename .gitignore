@@ -10,3 +10,4 @@ app/android/
 tv/build/
 tv/.gradle/
 tv/apercu-*.html
+tv/src/main/assets/montserrat.ttf

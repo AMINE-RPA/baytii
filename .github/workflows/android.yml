@@ -111,6 +111,8 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
+      - name: Police Montserrat (licence OFL, Google Fonts) incluse dans l'APK
+        run: curl -fsSL -o tv/src/main/assets/montserrat.ttf "https://raw.githubusercontent.com/google/fonts/main/ofl/montserrat/Montserrat%5Bwght%5D.ttf"
       - name: Compiler
         working-directory: tv
         run: gradle assembleDebug --no-daemon

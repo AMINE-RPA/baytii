@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+node_modules/
+.env
+*.apk
+_site/
+app/node_modules/
+app/www/
+app/android/

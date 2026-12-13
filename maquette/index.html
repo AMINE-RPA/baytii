@@ -1,0 +1,1597 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Baytii — maquette</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --stage:#E4DDD8; --bg:#F5F0EC; --card:#FCFAF8; --ink:#10232A; --ink2:#3D4D55;
+  --muted:#8F8684; --line:#E6DCD5; --amber:#B58863; --amber-bg:#F1E6DC; --ok:#2E9E68; --r:24px;
+  --accent:#10232A; --on-ink:#F5F0EC; --ink-soft:#24404A; --soft:#ECE4DE; --track:#D3C3B9; --faint:#B5ACA8;
+  --glass:rgba(250,246,243,.92); --glass2:rgba(252,250,248,.97); --frame:#FCFAF8; --hero:#3D4D55;
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--stage);font-family:'Outfit',system-ui,sans-serif;color:var(--ink);
+  display:flex;align-items:center;justify-content:center;gap:56px;padding:24px;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+svg{display:block}
+
+/* ---------- Téléphone ---------- */
+/* Le téléphone garde sa taille réelle (390 × 844) et il est mis à l'échelle de la fenêtre par fitPhone(). */
+.phone-wrap{--s:1;position:relative;flex:none;width:calc(412px * var(--s));height:calc(866px * var(--s))}
+.phone-wrap .phone{position:absolute;left:calc(11px * var(--s));top:calc(11px * var(--s));transform:scale(var(--s));transform-origin:0 0}
+.phone{position:relative;width:390px;height:844px;background:var(--bg);border-radius:52px;overflow:hidden;flex:none;
+  box-shadow:0 40px 90px rgba(0,0,0,.13),0 0 0 10px var(--frame),0 0 0 11px #dcdcd8}
+.statusbar{position:absolute;top:0;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;
+  padding:4px 32px 0;font-size:14px;font-weight:500;z-index:40;pointer-events:none}
+.statusbar .sb-r{display:flex;gap:6px;align-items:center}
+.cam{position:absolute;top:15px;left:50%;width:12px;height:12px;border-radius:50%;background:#111;transform:translateX(-50%);z-index:41}
+
+.screen{position:absolute;inset:0;padding:58px 22px 118px;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;background:var(--bg);
+  transition:transform .4s var(--ease),opacity .3s}
+.screen::-webkit-scrollbar{display:none}
+.screen.hidden{opacity:0;pointer-events:none;transform:translateX(24px)}
+#detail{z-index:20;padding-bottom:40px;--glow:0}
+#detail.hidden{transform:translateX(100%);opacity:1}
+.fade-in{animation:fadeUp .45s var(--ease) both}
+@keyframes fadeUp{from{opacity:0;transform:translateY(10px)}}
+
+/* ---------- En-têtes ---------- */
+.top{position:relative;z-index:3;display:flex;align-items:center;justify-content:space-between;height:48px;margin-bottom:14px}
+.icon-btn{width:40px;height:40px;display:grid;place-items:center;border-radius:14px;transition:background .2s}
+.icon-btn:active{background:var(--line)}
+.avatar{width:42px;height:42px;border-radius:14px;background:var(--accent);color:var(--on-ink);display:grid;place-items:center;font-weight:500;font-size:17px}
+.hello{font-size:31px;font-weight:500;letter-spacing:-.5px}
+.sub{color:var(--ink2);font-size:15px;font-weight:300;margin-top:4px}
+.page-title{font-size:30px;font-weight:500;letter-spacing:-.4px}
+
+.conn{display:flex;align-items:center;gap:7px;height:32px;padding:0 13px 0 10px;border-radius:99px;background:var(--card);
+  border:1px solid var(--line);font-size:13px;font-weight:500}
+.conn .dot{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.conn.distance .dot{background:#4C7CF0}
+.conn.connexion .dot{background:var(--amber);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+
+/* ---------- Bandeau infos ---------- */
+.strip{display:grid;grid-template-columns:1fr 1fr 1.35fr;margin:22px 0 26px;padding:14px 4px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.strip div{text-align:center;display:flex;flex-direction:column;gap:2px}
+.strip div+div{border-left:1px solid var(--line)}
+.strip b{font-weight:500;font-size:17px}
+.strip span{font-size:11.5px;color:var(--muted)}
+.strip .amber b{color:var(--amber)}
+
+.row-title{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:10px}
+.row-title h2{font-size:18px;font-weight:500}
+.muted{color:var(--muted);font-size:13px}
+
+/* ---------- Scènes ---------- */
+.scenes{display:flex;gap:12px;overflow-x:auto;margin:0 -22px 22px;padding:2px 22px;scrollbar-width:none}
+.scenes::-webkit-scrollbar{display:none}
+.scene{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:12px;color:var(--ink2);flex:none}
+.scene .sq{width:60px;height:60px;border-radius:18px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;
+  transition:background .3s,color .3s,border-color .3s,transform .15s}
+.scene.on .sq{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
+.scene:active .sq{transform:scale(.92)}
+
+/* ---------- Pièces ---------- */
+.rooms{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
+.chip{height:34px;padding:0 15px;border-radius:99px;border:1px solid var(--line);background:var(--card);font-size:13.5px;color:var(--ink2);flex:none;
+  transition:background .25s,color .25s,border-color .25s}
+.chip.on{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
+
+/* ---------- Cartes appareils ---------- */
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{position:relative;height:170px;border-radius:var(--r);background:var(--card);border:1px solid var(--line);padding:16px;
+  display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;transition:background .35s,color .35s,border-color .35s,transform .15s}
+.card:active{transform:scale(.98)}
+.card.on{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
+.card-ico{width:44px;height:44px;border-radius:14px;background:var(--soft);display:grid;place-items:center;color:var(--ink);transition:background .35s,color .35s}
+.card.on .card-ico{background:var(--ink-soft);color:var(--on-ink)}
+.card-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:8px}
+.card-name{font-size:15px;font-weight:500;line-height:1.2}
+.card-state{font-size:12px;color:var(--muted);margin-top:3px;transition:color .35s}
+.card.on .card-state{color:#B5B5B0}
+
+.vtoggle{width:26px;height:44px;border-radius:99px;border:1.5px solid var(--track);position:relative;flex:none;background:var(--soft);transition:background .3s,border-color .3s}
+.vtoggle i{position:absolute;left:2px;bottom:2px;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:bottom .3s var(--ease),background .3s}
+.vtoggle.on{background:var(--on-ink);border-color:var(--on-ink)}
+.vtoggle.on i{bottom:19px;background:var(--accent)}
+
+/* ---------- Interrupteurs ---------- */
+.switch{width:50px;height:30px;border-radius:99px;background:var(--track);position:relative;transition:background .3s;flex:none}
+.switch i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .3s var(--ease)}
+.switch.on{background:var(--accent)}
+.switch.on i{left:23px}
+
+/* ---------- Détail : éclairages ---------- */
+.ambient{position:absolute;left:0;right:0;top:0;height:720px;pointer-events:none;z-index:0;
+  background:radial-gradient(90% 60% at 72% 36%, rgba(255,205,120,.55), rgba(255,205,120,0) 70%);opacity:calc(var(--glow) * .4)}
+.lamp{position:absolute;top:0;right:-4px;width:190px;height:360px;pointer-events:none;z-index:1;overflow:visible}
+.light-head{position:relative;z-index:2;min-height:136px}
+.light-head h1{font-size:28px;font-weight:500;letter-spacing:-.4px;line-height:1.15}
+.light-head .sub{margin:6px 0 16px;max-width:165px;font-size:14px}
+.arc-zone{position:relative;height:330px;margin:34px 0 44px;z-index:2}
+.blk + .arc-zone{margin-top:52px}
+.arc{position:absolute;left:-38px;top:0;width:346px;height:330px;overflow:visible;pointer-events:none;z-index:1}
+/* Seul le cercle autour de la valeur réagit au doigt ; en dehors, l'écran défile normalement. */
+.arc-pad{position:absolute;left:-80px;top:27px;width:276px;height:276px;border-radius:50%;touch-action:none;cursor:ns-resize}
+.arc-hit{fill:none;stroke:transparent;stroke-width:46;pointer-events:stroke;cursor:grab}
+.arc-track{fill:none;stroke:var(--track);stroke-width:2.5}
+.arc-fill{fill:none;stroke:var(--accent);stroke-width:2.5;stroke-linecap:round;transition:opacity .4s}
+.arc-knob{fill:var(--accent);transition:opacity .4s}
+.arc-zone.off .arc-fill,.arc-zone.off .arc-knob{opacity:.25}
+.arc-lbl{position:absolute;left:124px;font-size:13px;color:var(--muted);pointer-events:none}
+.arc-lbl.hi{top:44px}.arc-lbl.lo{bottom:44px}
+/* la valeur est centrée sur le cercle de l'arc ; le tout déborde de 38 px dans la marge gauche de l'écran */
+.arc-val{position:absolute;left:-38px;width:192px;top:135px;text-align:center;pointer-events:none;z-index:2}
+.arc-val b{display:block;font-size:50px;line-height:60px;font-weight:300;letter-spacing:-1.5px;font-variant-numeric:tabular-nums;transition:opacity .4s}
+.arc-zone.off .arc-val b{opacity:.35}
+.arc-val span{font-size:13px;color:var(--muted)}
+/* Tout ou rien : on glisse le texte On/Off vers le haut ou le bas pour changer d'état. */
+.arc-zone{user-select:none}
+.arc-val .hint{display:block;margin-top:8px;font-size:11.5px;color:#B5B5B0}
+.roll-up{animation:rollUp .45s var(--ease)}
+.roll-down{animation:rollDown .45s var(--ease)}
+@keyframes rollUp{from{transform:translateY(28px);opacity:0}}
+@keyframes rollDown{from{transform:translateY(-28px);opacity:0}}
+.blk{position:relative;z-index:2;margin-top:30px}
+.blk h3{font-size:16px;font-weight:500;margin-bottom:10px}
+.blk .hd{display:flex;justify-content:space-between;align-items:baseline}
+.blk .hd b{font-weight:500;font-size:16px;font-variant-numeric:tabular-nums}
+.sched-row{display:flex;gap:28px;align-items:center;font-size:12px;color:var(--muted)}
+.sched-row label{display:flex;align-items:center;gap:8px}
+.time-in{font:inherit;font-size:17px;color:var(--ink);border:0;background:none;font-variant-numeric:tabular-nums;outline:none}
+.hslider{position:relative;height:30px;touch-action:none;cursor:pointer;margin-top:4px}
+.hs-track{position:absolute;left:0;right:0;top:14px;height:2px;background:var(--track);border-radius:2px}
+.hs-fill{position:absolute;left:0;top:14px;height:2px;background:var(--accent);border-radius:2px}
+.hs-knob{position:absolute;top:7px;width:16px;height:16px;border-radius:50%;background:var(--accent);transform:translateX(-50%)}
+.ticks{display:flex;justify-content:space-between;align-items:flex-start;font-size:11px;color:var(--muted)}
+.ticks i{width:1px;height:8px;background:var(--faint);display:block;margin-top:3px}
+.seg{display:flex;background:var(--soft);border-radius:14px;padding:4px;gap:4px;position:relative;z-index:2}
+.seg button{flex:1;height:36px;border-radius:11px;font-size:13px;color:var(--ink2);transition:background .25s,color .25s,box-shadow .25s}
+.seg button.on{background:var(--card);color:var(--ink);font-weight:500;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.seg.small button{height:30px;font-size:12.5px}
+.swatches{display:flex;gap:12px;margin-top:14px;position:relative;z-index:2}
+.swatch{width:34px;height:34px;border-radius:50%;border:3px solid var(--bg);box-shadow:0 0 0 1px var(--line);transition:box-shadow .25s,transform .2s}
+.swatch.on{box-shadow:0 0 0 2px var(--accent);transform:scale(1.08)}
+.swatch.custom{position:relative;background:conic-gradient(#ff4d4d,#ffd84d,#4dff88,#4dd9ff,#6b4dff,#ff4dd2,#ff4d4d);display:grid;place-items:center}
+.swatch.custom span{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid #fff;box-shadow:0 0 0 1px rgba(0,0,0,.15)}
+.swatch.custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0}
+.presets{display:flex;gap:6px;position:relative;z-index:2;margin-top:0}
+.presets .chip{flex:1;height:32px;padding:0;font-size:12.5px}
+.section{margin-top:26px;position:relative;z-index:2}
+.section h3{font-size:15px;font-weight:500;margin-bottom:10px}
+.tags{display:flex;flex-wrap:wrap;gap:8px}
+.tag{font-size:12.5px;padding:6px 11px;border-radius:99px;background:var(--soft);color:var(--ink2)}
+
+/* ---------- Détail : TV et prises ---------- */
+.detail-head{display:flex;justify-content:space-between;align-items:flex-start;min-height:150px;margin-top:-6px}
+.detail-head h1{font-size:28px;font-weight:500;letter-spacing:-.4px;line-height:1.15}
+.detail-head .sub{margin:6px 0 18px}
+.bigic{width:110px;height:110px;border-radius:32px;background:var(--soft);color:var(--ink);display:grid;place-items:center;transition:background .4s,color .4s}
+.bigic.on{background:var(--accent);color:var(--on-ink)}
+.dial-wrap{position:relative;width:250px;margin:8px auto 0}
+.dial{width:250px;height:250px;touch-action:none;cursor:grab}
+.dial-track{fill:none;stroke:var(--track);stroke-width:3}
+.dial-fill{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.dial-knob{fill:var(--bg);stroke:var(--accent);stroke-width:2.5}
+.dial-val{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.dial-val b{font-size:46px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.dial-val span{font-size:13px;color:var(--muted)}
+.media-title{text-align:center;margin-top:4px}
+.media-title h1{font-size:26px;font-weight:400}
+.media-title p{color:var(--muted);font-size:14px;margin-top:4px}
+.controls{display:flex;justify-content:center;align-items:center;gap:40px;margin:4px 0 22px}
+.play{width:64px;height:64px;border-radius:50%;background:var(--accent);color:var(--on-ink);display:grid;place-items:center;transition:transform .15s}
+.play:active{transform:scale(.92)}
+.apps{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.app{height:44px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-size:12.5px;transition:background .25s,color .25s}
+.app.on{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
+.big-btn{width:100%;height:52px;border-radius:99px;border:1px solid var(--ink);font-size:15px;margin-top:22px;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .3s,color .3s}
+.big-btn.dark{background:var(--accent);color:var(--on-ink)}
+
+/* ---------- Listes ---------- */
+.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.li{display:flex;align-items:center;gap:14px;padding:15px 16px;min-height:58px;width:100%;text-align:left}
+.li+.li{border-top:1px solid var(--line)}
+.li .grow{flex:1;min-width:0}
+.li .t{font-size:15px}
+.li .s{font-size:12.5px;color:var(--muted);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .v{font-size:15px;font-variant-numeric:tabular-nums}
+.li.next{background:var(--amber-bg)}
+.li.next .v,.li.next .t{color:var(--amber);font-weight:500}
+.li.past .t,.li.past .v{color:var(--muted)}
+.li.click{cursor:pointer;transition:background .2s}
+.li.click:active{background:var(--soft)}
+.chev{color:var(--faint)}
+
+.hero{border-radius:var(--r);background:var(--hero);color:#fff;padding:20px;margin:18px 0 22px;position:relative;overflow:hidden}
+.hero .k{font-size:13px;color:#B5B5B0;position:relative}
+.hero .big{font-size:44px;font-weight:300;letter-spacing:-1px;margin:4px 0;font-variant-numeric:tabular-nums;position:relative}
+.hero .s{font-size:14px;color:#D8D8D3;position:relative}
+.hero .ring{position:absolute;right:-30px;top:-30px;width:150px;height:150px;border-radius:50%;border:1px solid #333}
+.hero .ring.r2{right:-60px;top:-60px;width:210px;height:210px}
+
+/* ---------- Énergie ---------- */
+.bars{display:flex;align-items:flex-end;gap:10px;height:130px;margin:6px 0 8px}
+.bars button{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.bars i{display:block;width:100%;border-radius:8px;background:var(--track);transition:height .6s var(--ease),background .3s}
+.bars .sel i{background:var(--accent)}
+.bars span{font-size:11px;color:var(--muted);transition:color .3s}
+.bars .sel span{color:var(--ink);font-weight:600}
+.meter{height:6px;border-radius:99px;background:var(--soft);margin-top:8px;overflow:hidden}
+.meter i{display:block;height:100%;background:var(--accent);border-radius:99px;transform-origin:left;animation:growX .7s var(--ease) both}
+@keyframes growX{from{transform:scaleX(0)}}
+
+/* ---------- Réglages ---------- */
+.conn-card{border-radius:var(--r);border:1px solid var(--line);background:var(--card);padding:18px;margin:18px 0 22px}
+.conn-card .head{display:flex;gap:14px;align-items:center}
+.conn-card .ic{width:48px;height:48px;border-radius:16px;background:var(--soft);display:grid;place-items:center}
+.conn-card .t{font-size:17px;font-weight:500}
+.conn-card .s{font-size:13px;color:var(--muted);margin-top:2px}
+.conn-card .path{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);margin-top:14px;padding:10px 12px;background:var(--soft);border-radius:12px}
+
+/* ---------- Feuille du bas ---------- */
+.sheet-bg{position:absolute;inset:0;background:rgba(0,0,0,.3);opacity:0;pointer-events:none;transition:opacity .35s;z-index:60}
+.sheet-bg.show{opacity:1;pointer-events:auto}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--bg);border-radius:30px 30px 0 0;padding:12px 22px 34px;z-index:61;
+  transform:translateY(105%);transition:transform .45s var(--ease);max-height:84%;overflow-y:auto;scrollbar-width:none}
+.sheet.show{transform:none}
+.sheet .grab{width:40px;height:4px;border-radius:9px;background:var(--track);margin:0 auto 18px}
+.sheet h2{font-size:22px;font-weight:500}
+.sheet .sub{margin-bottom:18px;font-size:14px}
+.sheet h3{font-size:14px;font-weight:500;color:var(--ink2);margin:20px 0 10px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:26px;margin:10px 0 18px}
+.stepper button{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:24px;font-weight:300;transition:transform .15s}
+.stepper button:active{transform:scale(.9)}
+.stepper .num{text-align:center;min-width:120px}
+.stepper b{display:block;font-size:52px;font-weight:300;letter-spacing:-1px;font-variant-numeric:tabular-nums;line-height:1}
+.stepper small{font-size:13px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.radio{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--faint);flex:none;position:relative;transition:border-color .2s}
+.radio::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .25s var(--ease)}
+.radio.on{border-color:var(--accent)}
+.radio.on::after{transform:scale(1)}
+.playbtn{width:38px;height:38px;border-radius:50%;background:var(--soft);display:grid;place-items:center;flex:none;transition:background .25s,color .25s}
+.playbtn.on{background:var(--accent);color:var(--on-ink)}
+.field{display:block;margin-bottom:12px}
+.field span{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
+.in{width:100%;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font:inherit;font-size:15px;color:var(--ink);outline:none;transition:border-color .2s}
+.in:focus{border-color:var(--accent)}
+.in.bad{border-color:#D9534F}
+.err{display:block;font-size:12px;color:#D9534F;margin-top:4px;min-height:0}
+.field-row{display:flex;gap:8px;align-items:flex-start}
+.field-row .field{flex:1}
+.field-row .chip{margin-top:23px;height:46px;border-radius:14px}
+.node{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.node span{display:block;font-size:12px;color:var(--muted)}
+.node b{font-size:17px;font-weight:500;letter-spacing:1px;font-variant-numeric:tabular-nums}
+.test{font-size:13px;color:var(--ink2);margin:16px 0 0;line-height:1.6;min-height:4px}
+.test.ok{color:var(--ok)}
+.test.ko{color:#D9534F}
+.done-btn{width:100%;height:50px;border-radius:99px;background:var(--accent);color:var(--on-ink);font-size:15px;margin-top:22px}
+
+/* ---------- Barre d'onglets ---------- */
+.tabbar{position:absolute;left:0;right:0;bottom:0;height:92px;background:var(--glass);backdrop-filter:blur(14px);
+  border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:12px 10px 0;z-index:15}
+.tab{display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11px;color:var(--faint);width:70px;transition:color .25s}
+.tab.on{color:var(--ink)}
+.tab::after{content:"";width:4px;height:4px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .3s var(--ease)}
+.tab.on::after{transform:scale(1)}
+
+/* ---------- Notification + toast ---------- */
+.notif{position:absolute;top:44px;left:10px;right:10px;z-index:70;background:var(--glass2);border-radius:22px;padding:14px;
+  box-shadow:0 12px 40px rgba(0,0,0,.18);transform:translateY(calc(-100% - 70px));transition:transform .5s var(--ease)}
+.notif.show{transform:none}
+.notif .nh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.notif .appi{width:22px;height:22px;border-radius:7px;background:var(--accent);color:var(--on-ink);display:grid;place-items:center}
+.notif .nt{font-size:15px;font-weight:500;margin-top:8px}
+.notif .nb{font-size:13.5px;color:var(--ink2);margin-top:2px}
+.notif .na{display:flex;gap:8px;margin-top:12px}
+.notif .na button{flex:1;height:36px;border-radius:12px;background:var(--soft);font-size:13px}
+.notif .na button.dark{background:var(--accent);color:var(--on-ink)}
+.toast{position:absolute;left:50%;bottom:108px;transform:translate(-50%,20px);background:var(--accent);color:var(--on-ink);font-size:13px;
+  padding:10px 16px;border-radius:99px;opacity:0;transition:.35s var(--ease);z-index:80;white-space:nowrap;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Panneau de côté (PC uniquement) ---------- */
+.side{max-width:300px;color:var(--ink2);font-size:14px;line-height:1.55}
+.side h2{font-size:22px;font-weight:500;color:var(--ink);margin-bottom:6px}
+.side ul{margin:14px 0 0 18px}
+.side li{margin-bottom:6px}
+.side small{display:block;margin-top:18px;color:var(--muted)}
+
+@media (max-width:760px){.side{display:none}}
+@media (max-width:520px){
+  body{padding:0;display:block}
+  .phone-wrap{width:100%;height:100dvh}
+  .phone-wrap .phone{position:relative;left:0;top:0;transform:none}
+  .phone{width:100%;height:100dvh;border-radius:0;box-shadow:none}
+  .cam{display:none}
+}
+
+/* ---------- Thème sombre ---------- */
+.phone.dark{
+  --bg:#10232A; --card:#1A3039; --ink:#ECE3DC; --ink2:#D3C3B9; --muted:#A79E9C; --line:#223841;
+  --accent:#B58863; --amber:#B58863; --amber-bg:#2A3130; --on-ink:#10232A; --ink-soft:#9F7452;
+  --soft:#253B45; --track:#3D4D55; --faint:#5E6D74;
+  --glass:rgba(16,35,42,.9); --glass2:rgba(26,48,57,.97); --frame:#161616; --hero:#3D4D55; color:var(--ink);
+}
+.phone.dark .hero .ring{border-color:#566870}
+.phone.dark .card.on .card-state{color:#4A3320}
+.phone.dark .sheet-bg{background:rgba(0,0,0,.55)}
+.phone.dark .ambient{opacity:calc(var(--glow) * .55)}
+.phone.dark .in{background:var(--soft);color:var(--ink)}
+.phone, .screen, .card, .li, .list, .tabbar, .sheet{transition:background-color .35s, color .35s}
+
+/* Dans l'appli Android, la vraie barre d'état remplace celle de la maquette. */
+.native .statusbar,.native .cam{visibility:hidden}
+.native .side{display:none}
+/* ---------- Premier lancement ---------- */
+.onb{position:absolute;inset:0;z-index:80;background:var(--bg);display:flex;flex-direction:column;padding:70px 26px 34px;
+  transition:opacity .4s var(--ease),transform .4s var(--ease)}
+.onb.hidden{opacity:0;pointer-events:none;transform:translateY(16px)}
+.onb .dots{display:flex;gap:6px;margin-bottom:34px}
+.onb .dots i{height:4px;flex:1;border-radius:9px;background:var(--track);transition:background .3s}
+.onb .dots i.on{background:var(--accent)}
+.onb .body{flex:1;overflow-y:auto;scrollbar-width:none;animation:fadeUp .45s var(--ease) both}
+.onb .body::-webkit-scrollbar{display:none}
+.onb .big-ic{width:64px;height:64px;border-radius:20px;background:var(--soft);display:grid;place-items:center;color:var(--accent);margin-bottom:22px}
+.onb h1{font-size:28px;font-weight:500;letter-spacing:-.4px;line-height:1.15}
+.onb p.lead{color:var(--ink2);font-size:15px;font-weight:300;line-height:1.45;margin:10px 0 24px}
+.onb h3{font-size:14px;font-weight:500;color:var(--ink2);margin:18px 0 10px}
+.onb .foot{display:flex;gap:10px;align-items:center;padding-top:16px}
+.onb .foot .done-btn{margin-top:0;flex:1}
+.onb .skip{height:50px;padding:0 18px;color:var(--muted);font-size:14px}
+.onb .ok-line{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:14px;color:var(--ok)}
+.onb .logo{width:84px;height:84px;border-radius:26px;background:var(--accent);color:var(--on-ink);display:grid;place-items:center;margin:60px 0 28px}
+.onb .recap .li .s{word-break:break-all}
+</style>
+</head>
+<body>
+
+<div class="phone-wrap" id="phoneWrap">
+<div class="phone" id="phone">
+  <div class="cam"></div>
+  <div class="statusbar"><span id="clock">9:41</span><span class="sb-r" id="sbIcons"></span></div>
+
+  <section class="screen" id="tab-home"></section>
+  <section class="screen hidden" id="tab-prieres"></section>
+  <section class="screen hidden" id="tab-energie"></section>
+  <section class="screen hidden" id="tab-reglages"></section>
+  <section class="screen hidden" id="detail"></section>
+
+  <nav class="tabbar" id="tabbar"></nav>
+  <div class="sheet-bg" id="sheetBg"></div>
+  <div class="sheet" id="sheet"></div>
+  <div class="notif" id="notif"></div>
+  <div class="toast" id="toast"></div>
+  <div class="onb hidden" id="onb"></div>
+  <input type="file" id="adhanFile" accept="audio/*,.mp3,.m4a,.ogg,.wav" hidden>
+</div>
+</div>
+
+<aside class="side">
+  <h2>Maquette — appli Baytii</h2>
+  <p>Prototype du design avant de coder la vraie appli. Les appareils sont simulés. Les horaires de prière sont ceux de Mawaqit (Mosquée Sahaba - Créteil).</p>
+  <ul>
+    <li>Touchez une carte pour ouvrir l'appareil, et l'interrupteur pour l'allumer ou l'éteindre.</li>
+    <li>Lumières : faites glisser l'arc à gauche pour la luminosité.</li>
+    <li>Prières : touchez « Rappel » ou « Adhan » pour les régler.</li>
+    <li>Énergie : touchez un jour, puis choisissez Heure, Jour ou Mois.</li>
+    <li>Réglages : simulez la sortie de la maison et des notifications.</li>
+  </ul>
+  <small>Sur téléphone, la page s'affiche en plein écran.</small>
+</aside>
+
+<script>
+/* ================= Icônes ================= */
+const sv = (d, s = 22) =>
+  `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+const I = {
+  menu: s => sv('<path d="M4 9h16M4 15h10"/>', s),
+  back: s => sv('<path d="M15 5l-7 7 7 7"/>', s),
+  dots: s => sv('<circle cx="5" cy="12" r="1" fill="currentColor"/><circle cx="12" cy="12" r="1" fill="currentColor"/><circle cx="19" cy="12" r="1" fill="currentColor"/>', s),
+  chev: s => sv('<path d="M9 6l6 6-6 6"/>', s),
+  bulb: s => sv('<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.8 1-2.5A6 6 0 0 0 12 3z"/>', s),
+  led: s => sv('<rect x="5" y="6" width="14" height="10" rx="1.5"/><path d="M9 20h6M2 9v4M22 9v4M12 2v1.5"/>', s),
+  tv: s => sv('<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8"/>', s),
+  cooktop: s => sv('<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="10" r="2.5"/><circle cx="15.5" cy="10" r="2.5"/><circle cx="8.5" cy="16" r="1.2"/><circle cx="15.5" cy="16" r="1.2"/>', s),
+  door: s => sv('<path d="M6 21V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v17M3 21h18M14.5 12h.01"/>', s),
+  film: s => sv('<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/>', s),
+  leaf: s => sv('<path d="M5 19c0-8 6-14 15-14 0 9-6 15-14 15M5 19l7-7"/>', s),
+  moon: s => sv('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', s),
+  sunrise: s => sv('<path d="M12 3v4M4.9 9.9l1.4 1.4M19.1 9.9l-1.4 1.4M3 18h18M7 18a5 5 0 0 1 10 0M8 21.5h8"/>', s),
+  home: s => sv('<path d="M3 11l9-7 9 7M5 10v10h14V10"/>', s),
+  crescent: s => sv('<path d="M14 3a9 9 0 1 0 7 14.5A7.5 7.5 0 0 1 14 3z"/>', s),
+  bolt: s => sv('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>', s),
+  sliders: s => sv('<path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/>', s),
+  play: s => sv('<path d="M8 5l11 7-11 7z" fill="currentColor"/>', s),
+  pause: s => sv('<path d="M8 5v14M16 5v14" stroke-width="2.5"/>', s),
+  prev: s => sv('<path d="M18 6l-8 6 8 6z" fill="currentColor"/><path d="M6 6v12" stroke-width="2"/>', s),
+  next: s => sv('<path d="M6 6l8 6-8 6z" fill="currentColor"/><path d="M18 6v12" stroke-width="2"/>', s),
+  globe: s => sv('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>', s),
+  wifi: s => sv('<path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0M12 19.5h.01"/>', s),
+  bell: s => sv('<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>', s),
+  power: s => sv('<path d="M12 3v9M6.3 6.3a8 8 0 1 0 11.4 0"/>', s),
+  folder: s => sv('<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', s),
+  signal: s => sv('<path d="M5 18v-2M10 18v-5M15 18V9M20 18V5" stroke-width="2.2"/>', s),
+  battery: s => sv('<rect x="2" y="7" width="18" height="10" rx="2.5"/><rect x="4" y="9" width="12" height="6" rx="1" fill="currentColor" stroke="none"/><path d="M22 11v2"/>', s),
+};
+
+/* ================= Horaires Mawaqit ================= */
+// Calendrier annuel de la Mosquée Sahaba - Créteil, extrait de mawaqit.net/fr/m/mosquee-sahaba-creteil
+// (mois 0-11 → jour → [Fajr, Chourouq, Dhuhr, Asr, Maghrib, Isha]). Dans l'appli, ces horaires viendront de Home Assistant.
+const MAWAQIT = [{"1":["07:00","08:43","12:58","14:46","17:08","19:25"],"2":["07:00","08:43","12:59","14:47","17:09","19:25"],"3":["07:00","08:43","12:59","14:48","17:10","19:25"],"4":["07:00","08:43","13:00","14:49","17:11","19:25"],"5":["07:00","08:43","13:00","14:50","17:12","19:25"],"6":["07:00","08:43","13:01","14:51","17:13","19:25"],"7":["07:00","08:42","13:01","14:52","17:14","19:25"],"8":["07:00","08:42","13:02","14:53","17:15","19:25"],"9":["07:00","08:42","13:02","14:54","17:17","19:25"],"10":["07:00","08:41","13:02","14:55","17:18","19:25"],"11":["07:00","08:41","13:03","14:56","17:19","19:25"],"12":["07:00","08:40","13:03","14:58","17:21","19:25"],"13":["07:00","08:40","13:04","14:59","17:22","19:25"],"14":["07:00","08:39","13:04","15:00","17:23","19:25"],"15":["07:00","08:39","13:04","15:01","17:25","19:25"],"16":["07:00","08:38","13:05","15:02","17:26","19:25"],"17":["07:00","08:37","13:05","15:03","17:28","19:25"],"18":["07:00","08:36","13:05","15:05","17:29","19:25"],"19":["07:00","08:36","13:06","15:06","17:31","19:25"],"20":["07:00","08:35","13:06","15:07","17:32","19:25"],"21":["07:00","08:34","13:06","15:08","17:34","19:25"],"22":["07:00","08:33","13:07","15:10","17:35","19:25"],"23":["07:00","08:32","13:07","15:11","17:37","19:25"],"24":["07:00","08:31","13:07","15:12","17:38","19:25"],"25":["07:00","08:30","13:07","15:14","17:40","19:25"],"26":["07:00","08:29","13:08","15:15","17:41","19:25"],"27":["07:00","08:27","13:08","15:16","17:43","19:25"],"28":["07:00","08:26","13:08","15:18","17:45","19:25"],"29":["07:00","08:25","13:08","15:19","17:46","19:25"],"30":["07:00","08:24","13:08","15:20","17:48","19:25"],"31":["07:00","08:22","13:09","15:22","17:50","19:25"]},{"1":["07:00","08:21","13:09","15:23","17:51","19:25"],"2":["07:00","08:20","13:09","15:24","17:53","19:25"],"3":["07:00","08:18","13:09","15:26","17:54","19:25"],"4":["07:00","08:17","13:09","15:27","17:56","19:25"],"5":["06:59","08:15","13:09","15:28","17:58","19:25"],"6":["06:58","08:14","13:09","15:30","17:59","19:25"],"7":["06:57","08:12","13:09","15:31","18:01","19:25"],"8":["06:55","08:11","13:09","15:32","18:03","19:25"],"9":["06:54","08:09","13:09","15:33","18:04","19:25"],"10":["06:53","08:08","13:09","15:35","18:06","19:25"],"11":["06:51","08:06","13:09","15:36","18:08","19:25"],"12":["06:50","08:05","13:09","15:37","18:09","19:25"],"13":["06:48","08:03","13:09","15:39","18:11","19:25"],"14":["06:47","08:01","13:09","15:40","18:13","19:25"],"15":["06:45","07:59","13:09","15:41","18:14","19:25"],"16":["06:43","07:58","13:09","15:42","18:16","19:26"],"17":["06:42","07:56","13:09","15:44","18:18","19:27"],"18":["06:40","07:54","13:09","15:45","18:19","19:29"],"19":["06:38","07:52","13:09","15:46","18:21","19:31"],"20":["06:37","07:51","13:09","15:47","18:22","19:32"],"21":["06:35","07:49","13:09","15:49","18:24","19:34"],"22":["06:33","07:47","13:09","15:50","18:26","19:35"],"23":["06:32","07:45","13:09","15:51","18:27","19:37"],"24":["06:30","07:43","13:08","15:52","18:29","19:38"],"25":["06:28","07:41","13:08","15:53","18:31","19:40"],"26":["06:26","07:39","13:08","15:55","18:32","19:41"],"27":["06:23","07:36","13:08","15:56","18:34","19:43"],"28":["06:21","07:34","13:08","15:58","18:35","19:45"],"29":["06:21","07:34","13:08","15:58","18:35","19:45"]},{"1":["06:20","07:32","13:08","15:59","18:37","19:46"],"2":["06:18","07:32","13:07","16:00","18:38","19:47"],"3":["06:15","07:29","13:07","16:01","18:40","20:15"],"4":["06:13","07:27","13:07","16:02","18:42","20:15"],"5":["06:11","07:25","13:07","16:03","18:43","20:15"],"6":["06:09","07:22","13:06","16:05","18:45","20:15"],"7":["06:07","07:19","13:06","16:06","18:46","20:15"],"8":["06:05","07:17","13:06","16:07","18:48","20:15"],"9":["06:03","07:15","13:06","16:08","18:49","20:15"],"10":["06:00","07:13","13:05","16:09","18:51","20:15"],"11":["05:58","07:11","13:05","16:10","18:53","20:15"],"12":["05:56","07:09","13:05","16:11","18:54","20:30"],"13":["05:54","07:07","13:05","16:12","18:56","20:30"],"14":["05:52","07:05","13:04","16:13","18:57","20:30"],"15":["05:50","07:03","13:04","16:14","18:59","20:30"],"16":["05:48","07:01","13:04","16:14","19:00","20:30"],"17":["05:46","06:59","13:03","16:15","19:02","20:30"],"18":["05:43","06:57","13:03","16:16","19:03","20:30"],"19":["05:41","06:55","13:03","16:17","19:05","20:30"],"20":["05:39","06:53","13:03","16:18","19:06","20:15"],"21":["05:37","06:50","13:02","16:19","19:08","20:17"],"22":["05:35","06:48","13:02","16:20","19:09","20:19"],"23":["05:32","06:46","13:02","16:21","19:11","20:20"],"24":["05:30","06:44","13:01","16:22","19:12","20:22"],"25":["05:28","06:42","13:01","16:22","19:14","20:24"],"26":["05:26","06:40","13:01","16:23","19:15","20:25"],"27":["05:23","06:38","13:00","16:24","19:17","20:27"],"28":["05:21","06:36","13:00","16:25","19:18","20:28"],"29":["06:19","07:34","14:00","17:26","20:20","21:30"],"30":["06:17","07:31","14:00","17:26","20:21","21:32"],"31":["06:14","07:29","13:59","17:27","20:23","21:33"]},{"1":["06:12","07:27","13:59","17:28","20:24","21:35"],"2":["06:10","07:25","13:59","17:29","20:24","21:37"],"3":["06:08","07:23","13:58","17:29","20:26","21:39"],"4":["06:05","07:21","13:58","17:30","20:27","21:40"],"5":["06:03","07:19","13:58","17:31","20:29","21:42"],"6":["06:01","07:17","13:57","17:32","20:30","21:44"],"7":["05:58","07:15","13:57","17:32","20:32","21:45"],"8":["05:56","07:13","13:57","17:33","20:33","21:47"],"9":["05:54","07:11","13:57","17:34","20:35","21:49"],"10":["05:51","07:09","13:56","17:34","20:36","21:51"],"11":["05:49","07:07","13:56","17:35","20:38","21:52"],"12":["05:47","07:05","13:56","17:36","20:39","21:54"],"13":["05:45","07:03","13:56","17:36","20:41","21:56"],"14":["05:42","07:01","13:55","17:37","20:42","21:58"],"15":["05:40","06:59","13:55","17:38","20:44","22:00"],"16":["05:38","06:57","13:55","17:38","20:45","22:01"],"17":["05:35","06:55","13:55","17:39","20:47","22:03"],"18":["05:33","06:53","13:54","17:40","20:48","22:05"],"19":["05:31","06:51","13:54","17:40","20:50","22:07"],"20":["05:28","06:49","13:54","17:41","20:51","22:09"],"21":["05:26","06:47","13:54","17:42","20:53","22:11"],"22":["05:24","06:45","13:54","17:42","20:54","22:13"],"23":["05:22","06:44","13:53","17:43","20:55","22:14"],"24":["05:19","06:42","13:53","17:43","20:57","22:16"],"25":["05:17","06:40","13:53","17:44","20:58","22:18"],"26":["05:15","06:38","13:53","17:45","21:00","22:20"],"27":["05:13","06:36","13:53","17:45","21:01","22:22"],"28":["05:11","06:35","13:53","17:46","21:03","22:24"],"29":["05:08","06:33","13:52","17:46","21:04","22:26"],"30":["05:06","06:31","13:52","17:47","21:06","22:28"]},{"1":["05:02","06:28","13:52","17:48","21:09","22:32"],"2":["05:00","06:26","13:52","17:49","21:09","22:34"],"3":["04:58","06:24","13:52","17:49","21:10","22:35"],"4":["04:55","06:23","13:52","17:50","21:12","22:37"],"5":["04:53","06:21","13:52","17:50","21:13","22:39"],"6":["04:51","06:20","13:52","17:51","21:15","22:41"],"7":["04:49","06:18","13:52","17:51","21:16","22:43"],"8":["04:47","06:17","13:52","17:52","21:17","22:45"],"9":["04:45","06:15","13:52","17:52","21:19","22:47"],"10":["04:43","06:14","13:52","17:53","21:20","22:49"],"11":["04:41","06:12","13:52","17:53","21:22","22:51"],"12":["04:39","06:11","13:52","17:54","21:23","22:53"],"13":["04:37","06:10","13:52","17:54","21:24","22:55"],"14":["04:35","06:08","13:52","17:55","21:26","22:57"],"15":["04:33","06:07","13:52","17:55","21:27","22:59"],"16":["04:32","06:06","13:52","17:56","21:29","23:01"],"17":["04:30","06:04","13:52","17:56","21:30","23:03"],"18":["04:28","06:03","13:52","17:57","21:31","23:04"],"19":["04:26","06:02","13:52","17:57","21:32","23:06"],"20":["04:25","06:01","13:52","17:58","21:34","23:08"],"21":["04:23","06:00","13:52","17:58","21:35","23:10"],"22":["04:21","05:59","13:52","17:59","21:36","23:12"],"23":["04:20","05:58","13:52","17:59","21:38","23:13"],"24":["04:18","05:57","13:52","18:00","21:39","23:15"],"25":["04:17","05:56","13:52","18:00","21:40","23:17"],"26":["04:15","05:55","13:52","18:01","21:41","23:19"],"27":["04:14","05:54","13:52","18:01","21:42","23:20"],"28":["04:13","05:53","13:53","18:01","21:43","23:22"],"29":["04:11","05:53","13:53","18:02","21:45","23:23"],"30":["04:10","05:52","13:53","18:02","21:46","23:25"],"31":["04:09","05:51","13:53","18:03","21:47","23:27"]},{"1":["04:09","05:51","13:53","18:03","21:49","23:29"],"2":["04:08","05:51","13:53","18:03","21:49","23:30"],"3":["04:07","05:50","13:53","18:04","21:50","23:30"],"4":["04:06","05:49","13:54","18:04","21:51","23:30"],"5":["04:05","05:49","13:54","18:04","21:51","23:30"],"6":["04:04","05:48","13:54","18:05","21:52","23:30"],"7":["04:03","05:48","13:54","18:05","21:53","23:30"],"8":["04:02","05:47","13:55","18:05","21:54","23:30"],"9":["04:01","05:47","13:55","18:06","21:55","23:30"],"10":["04:01","05:47","13:55","18:06","21:55","23:30"],"11":["04:00","05:47","13:55","18:06","21:56","23:30"],"12":["04:00","05:47","13:55","18:07","21:57","23:30"],"13":["04:00","05:46","13:56","18:07","21:57","23:30"],"14":["04:00","05:46","13:56","18:07","21:58","23:30"],"15":["04:00","05:46","13:56","18:08","21:59","23:30"],"16":["04:00","05:46","13:56","18:08","21:59","23:30"],"17":["04:00","05:46","13:56","18:08","21:59","23:30"],"18":["04:00","05:47","13:57","18:09","22:00","23:30"],"19":["04:00","05:47","13:57","18:09","22:00","23:30"],"20":["04:00","05:47","13:57","18:09","22:01","23:30"],"21":["04:00","05:47","13:57","18:09","22:01","23:30"],"22":["04:00","05:47","13:57","18:09","22:01","23:30"],"23":["04:00","05:48","13:58","18:10","22:01","23:30"],"24":["04:00","05:48","13:58","18:10","22:01","23:30"],"25":["04:00","05:49","13:58","18:10","22:01","23:30"],"26":["04:00","05:49","13:58","18:10","22:02","23:30"],"27":["04:01","05:50","13:59","18:10","22:02","23:30"],"28":["04:02","05:50","13:59","18:10","22:02","23:30"],"29":["04:03","05:51","13:59","18:10","22:01","23:30"],"30":["04:04","05:51","13:59","18:10","22:01","23:30"]},{"1":["04:05","05:51","13:59","18:11","22:01","23:30"],"2":["04:06","05:52","13:59","18:11","22:01","23:30"],"3":["04:07","05:53","13:59","18:11","22:00","23:30"],"4":["04:08","05:53","14:00","18:11","22:00","23:30"],"5":["04:09","05:54","14:00","18:11","22:00","23:30"],"6":["04:10","05:55","14:00","18:11","21:59","23:30"],"7":["04:12","05:56","14:00","18:11","21:59","23:30"],"8":["04:13","05:57","14:00","18:10","21:58","23:30"],"9":["04:14","05:57","14:00","18:10","21:57","23:30"],"10":["04:16","05:58","14:01","18:10","21:57","23:30"],"11":["04:17","05:59","14:01","18:10","21:56","23:30"],"12":["04:19","06:00","14:01","18:10","21:55","23:30"],"13":["04:20","06:01","14:01","18:10","21:55","23:30"],"14":["04:22","06:02","14:01","18:10","21:54","23:30"],"15":["04:23","06:03","14:01","18:09","21:53","23:28"],"16":["04:25","06:04","14:01","18:09","21:52","23:27"],"17":["04:26","06:06","14:01","18:09","21:51","23:25"],"18":["04:28","06:07","14:01","18:09","21:50","23:24"],"19":["04:30","06:08","14:02","18:08","21:49","23:22"],"20":["04:32","06:09","14:02","18:08","21:48","23:21"],"21":["04:33","06:10","14:02","18:08","21:47","23:19"],"22":["04:35","06:11","14:02","18:07","21:46","23:17"],"23":["04:37","06:13","14:02","18:07","21:45","23:15"],"24":["04:39","06:14","14:02","18:06","21:44","23:14"],"25":["04:41","06:15","14:02","18:06","21:42","23:12"],"26":["04:42","06:16","14:02","18:06","21:41","23:10"],"27":["04:44","06:18","14:02","18:05","21:40","23:08"],"28":["04:46","06:19","14:02","18:05","21:38","23:06"],"29":["04:48","06:20","14:02","18:04","21:37","23:04"],"30":["04:50","06:22","14:02","18:03","21:36","23:02"],"31":["04:52","06:23","14:02","18:03","21:34","23:00"]},{"1":["04:54","06:24","14:01","18:02","21:33","22:58"],"2":["04:55","06:26","14:01","18:02","21:31","22:56"],"3":["04:57","06:27","14:01","18:01","21:30","22:54"],"4":["04:59","06:28","14:01","18:00","21:28","22:52"],"5":["05:01","06:30","14:01","18:00","21:27","22:50"],"6":["05:03","06:31","14:01","17:59","21:25","22:48"],"7":["05:05","06:32","14:01","17:58","21:24","22:46"],"8":["05:07","06:34","14:01","17:57","21:22","22:44"],"9":["05:09","06:35","14:01","17:57","21:20","22:42"],"10":["05:10","06:36","14:00","17:56","21:19","22:39"],"11":["05:12","06:38","14:00","17:55","21:17","22:37"],"12":["05:14","06:39","14:00","17:54","21:15","22:35"],"13":["05:16","06:41","14:00","17:53","21:13","22:33"],"14":["05:18","06:42","14:00","17:52","21:12","22:31"],"15":["05:20","06:43","14:00","17:51","21:10","22:28"],"16":["05:22","06:45","13:59","17:50","21:08","22:26"],"17":["05:23","06:46","13:59","17:50","21:06","22:24"],"18":["05:25","06:48","13:59","17:49","21:04","22:21"],"19":["05:27","06:49","13:59","17:48","21:02","22:19"],"20":["05:29","06:50","13:58","17:46","21:00","22:17"],"21":["05:31","06:52","13:58","17:45","20:59","22:15"],"22":["05:32","06:53","13:58","17:44","20:57","22:12"],"23":["05:34","06:55","13:58","17:43","20:55","22:10"],"24":["05:36","06:56","13:57","17:42","20:53","22:08"],"25":["05:38","06:58","13:57","17:41","20:51","22:05"],"26":["05:40","06:59","13:57","17:40","20:49","22:03"],"27":["05:41","07:00","13:57","17:39","20:47","22:01"],"28":["05:43","07:02","13:56","17:38","20:45","21:58"],"29":["05:45","07:03","13:56","17:36","20:43","21:56"],"30":["05:46","07:05","13:56","17:35","20:41","21:54"],"31":["05:48","07:06","13:55","17:34","20:39","21:51"]},{"1":["05:50","07:07","13:55","17:33","20:37","21:49"],"2":["05:52","07:09","13:55","17:31","20:35","21:47"],"3":["05:53","07:10","13:54","17:30","20:33","21:44"],"4":["05:55","07:12","13:54","17:29","20:30","21:42"],"5":["05:57","07:13","13:54","17:27","20:28","21:40"],"6":["05:58","07:14","13:53","17:26","20:26","21:38"],"7":["06:00","07:16","13:53","17:25","20:24","21:35"],"8":["06:01","07:17","13:53","17:23","20:22","21:33"],"9":["06:03","07:19","13:52","17:22","20:20","21:31"],"10":["06:05","07:20","13:52","17:21","20:18","21:28"],"11":["06:06","07:22","13:52","17:19","20:16","21:26"],"12":["06:08","07:23","13:51","17:18","20:14","21:24"],"13":["06:09","07:24","13:51","17:16","20:12","21:21"],"14":["06:11","07:26","13:51","17:15","20:09","21:19"],"15":["06:13","07:27","13:50","17:13","20:07","21:17"],"16":["06:14","07:29","13:50","17:12","20:05","21:15"],"17":["06:16","07:30","13:50","17:11","20:03","21:12"],"18":["06:17","07:31","13:49","17:09","20:01","21:10"],"19":["06:19","07:33","13:49","17:08","19:59","21:08"],"20":["06:20","07:34","13:48","17:06","19:57","21:05"],"21":["06:22","07:36","13:48","17:05","19:54","21:03"],"22":["06:23","07:37","13:48","17:03","19:52","21:01"],"23":["06:25","07:39","13:47","17:02","19:50","20:59"],"24":["06:27","07:40","13:47","17:00","19:48","20:57"],"25":["06:28","07:41","13:47","16:58","19:46","20:54"],"26":["06:30","07:43","13:46","16:57","19:44","20:52"],"27":["06:31","07:44","13:46","16:55","19:42","20:50"],"28":["06:33","07:46","13:46","16:54","19:40","20:48"],"29":["06:34","07:47","13:45","16:52","19:37","20:46"],"30":["06:36","07:49","13:45","16:51","19:35","20:44"]},{"1":["06:37","07:50","13:45","16:49","19:33","20:41"],"2":["06:38","07:51","13:44","16:48","19:31","20:39"],"3":["06:40","07:53","13:44","16:46","19:29","20:37"],"4":["06:41","07:54","13:44","16:44","19:27","20:35"],"5":["06:43","07:56","13:43","16:43","19:25","20:33"],"6":["06:44","07:57","13:43","16:41","19:23","20:31"],"7":["06:46","07:59","13:43","16:40","19:21","20:29"],"8":["06:47","08:00","13:43","16:38","19:19","20:27"],"9":["06:49","08:02","13:42","16:37","19:17","20:25"],"10":["06:50","08:03","13:42","16:35","19:15","20:23"],"11":["06:52","08:05","13:42","16:34","19:13","20:21"],"12":["06:53","08:06","13:42","16:32","19:11","20:19"],"13":["06:55","08:08","13:41","16:31","19:09","20:17"],"14":["06:56","08:09","13:41","16:29","19:07","20:15"],"15":["06:57","08:11","13:41","16:27","19:05","20:13"],"16":["06:59","08:12","13:41","16:26","19:03","20:11"],"17":["07:00","08:14","13:40","16:24","19:01","20:10"],"18":["07:00","08:15","13:40","16:23","18:59","20:08"],"19":["07:00","08:17","13:40","16:21","18:57","20:06"],"20":["07:00","08:19","13:40","16:20","18:55","20:04"],"21":["07:00","08:20","13:40","16:18","18:53","20:02"],"22":["07:00","08:22","13:40","16:17","18:51","20:01"],"23":["07:00","08:23","13:39","16:16","18:49","19:59"],"24":["07:00","08:25","13:39","16:14","18:48","19:57"],"25":["06:12","07:26","12:39","15:13","17:46","19:25"],"26":["06:13","07:28","12:39","15:11","17:44","19:25"],"27":["06:15","07:29","12:39","15:10","17:42","19:25"],"28":["06:16","07:31","12:39","15:09","17:40","19:25"],"29":["06:18","07:33","12:39","15:07","17:39","19:25"],"30":["06:19","07:34","12:39","15:06","17:37","19:25"],"31":["06:21","07:36","12:39","15:05","17:35","19:25"]},{"1":["06:22","07:37","12:39","15:03","17:34","19:25"],"2":["06:23","07:39","12:39","15:02","17:32","19:25"],"3":["06:25","07:40","12:39","15:01","17:30","19:25"],"4":["06:26","07:42","12:39","15:00","17:29","19:25"],"5":["06:28","07:44","12:39","14:58","17:27","19:25"],"6":["06:29","07:45","12:39","14:57","17:26","19:25"],"7":["06:30","07:47","12:39","14:56","17:24","19:25"],"8":["06:32","07:48","12:39","14:55","17:23","19:25"],"9":["06:33","07:50","12:39","14:54","17:21","19:25"],"10":["06:35","07:52","12:39","14:53","17:20","19:25"],"11":["06:36","07:53","12:39","14:52","17:19","19:25"],"12":["06:37","07:55","12:39","14:51","17:17","19:25"],"13":["06:39","07:56","12:40","14:50","17:16","19:25"],"14":["06:40","07:58","12:40","14:49","17:15","19:25"],"15":["06:41","07:59","12:40","14:48","17:14","19:25"],"16":["06:43","08:01","12:40","14:47","17:12","19:25"],"17":["06:44","08:02","12:40","14:46","17:11","19:25"],"18":["06:45","08:04","12:40","14:45","17:10","19:25"],"19":["06:47","08:05","12:41","14:44","17:09","19:25"],"20":["06:48","08:07","12:41","14:44","17:08","19:25"],"21":["06:49","08:08","12:41","14:43","17:07","19:25"],"22":["06:51","08:10","12:41","14:42","17:06","19:25"],"23":["06:52","08:11","12:42","14:41","17:05","19:25"],"24":["06:53","08:13","12:42","14:41","17:04","19:25"],"25":["06:54","08:14","12:42","14:40","17:04","19:25"],"26":["06:56","08:16","12:43","14:40","17:03","19:25"],"27":["06:57","08:17","12:43","14:39","17:02","19:25"],"28":["06:58","08:18","12:43","14:39","17:01","19:25"],"29":["06:59","08:20","12:44","14:38","17:01","19:25"],"30":["07:00","08:21","12:44","14:38","17:00","19:25"]},{"1":["07:00","08:24","12:45","14:37","17:00","19:25"],"2":["07:00","08:25","12:45","14:37","16:59","19:25"],"3":["07:00","08:26","12:46","14:37","16:59","19:25"],"4":["07:00","08:27","12:46","14:37","16:58","19:25"],"5":["07:00","08:28","12:46","14:37","16:58","19:25"],"6":["07:00","08:29","12:47","14:36","16:58","19:25"],"7":["07:00","08:30","12:47","14:36","16:57","19:25"],"8":["07:00","08:31","12:47","14:36","16:57","19:25"],"9":["07:00","08:32","12:48","14:36","16:57","19:25"],"10":["07:00","08:33","12:48","14:36","16:57","19:25"],"11":["07:00","08:34","12:49","14:36","16:57","19:25"],"12":["07:00","08:35","12:49","14:37","16:57","19:25"],"13":["07:00","08:36","12:50","14:37","16:57","19:25"],"14":["07:00","08:37","12:50","14:37","16:57","19:25"],"15":["07:00","08:38","12:51","14:37","16:57","19:25"],"16":["07:00","08:38","12:51","14:38","16:57","19:25"],"17":["07:00","08:39","12:51","14:38","16:58","19:25"],"18":["07:00","08:40","12:52","14:38","16:58","19:25"],"19":["07:00","08:40","12:52","14:38","16:58","19:25"],"20":["07:00","08:41","12:53","14:39","16:59","19:25"],"21":["07:00","08:41","12:53","14:39","16:59","19:25"],"22":["07:00","08:42","12:54","14:40","17:00","19:25"],"23":["07:00","08:42","12:54","14:40","17:00","19:25"],"24":["07:00","08:42","12:55","14:41","17:01","19:25"],"25":["07:00","08:43","12:55","14:41","17:02","19:25"],"26":["07:00","08:43","12:56","14:42","17:02","19:25"],"27":["07:00","08:43","12:56","14:42","17:03","19:25"],"28":["07:00","08:43","12:57","14:43","17:04","19:25"],"29":["07:00","08:44","12:58","14:43","17:05","19:25"],"30":["07:00","08:44","12:58","14:44","17:06","19:25"],"31":["07:00","08:44","12:59","14:45","17:06","19:25"]}];
+const MOSQUEE = 'Mosquée Sahaba - Créteil';
+const JUMUA = '12:30';
+const NOMS = ['Fajr', 'Chourouq', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+const PRIERES_ADHAN = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+
+function horaires(date = new Date()) {
+  const t = MAWAQIT[date.getMonth()][String(date.getDate())];
+  return NOMS.map((name, i) => ({ name, time: t[i] }));
+}
+
+/* ================= Adhans ================= */
+// Enregistrements libres de droits (CC0) hébergés par Wikimedia Commons.
+const ADHANS = [
+  { id: 'azeez', name: 'Adhan — Aaqib Azeez', note: 'Inclus · libre de droits',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3' },
+  { id: 'beautiful', name: 'Adhan — « Beautiful adhan »', note: 'Inclus · libre de droits',
+    url: 'https://upload.wikimedia.org/wikipedia/commons/b/b0/Beautiful_adhan.ogg' },
+];
+
+/* ================= État simulé ================= */
+const S = {
+  conn: 'maison', tab: 'home', room: 'Tout', detail: null, scene: null,
+  modeNuit: false, ramadan: false, reveil: true,
+  rappels: true, rappelMin: 10,
+  adhan: true, adhanId: 'azeez', adhanPerso: null,
+  adhanPour: { Fajr: true, Dhuhr: true, Asr: true, Maghrib: true, Isha: true },
+  eDay: 6, eGran: 'jour',
+  cfg: null, cfgDraft: null,
+  d: {
+    // Le variateur du salon fonctionne par paliers de 10 % : l'appli glisse en continu puis se cale sur le palier.
+    salon:  { id: 'salon',  name: 'Lumière salon',     room: 'Salon',   type: 'dimmer', on: true,  bri: 50, fajr: 70, step: 10, presets: [10, 30, 50, 70, 100], from: '18:00', to: '23:00', info: 'Shelly Dimmer' },
+    led:    { id: 'led',    name: 'LED télé',          room: 'Salon',   type: 'led',    on: true,  bri: 80, fajr: 100, from: '19:00', to: '23:30', mode: 'ambi', color: '#FF9F43', info: 'Govee · Matter' },
+    tv:     { id: 'tv',     name: 'TV salon',          room: 'Salon',   type: 'tv',     on: true,  playing: true, app: 'Netflix', vol: 32, info: 'TCL 55" · Google TV' },
+    plaque: { id: 'plaque', name: 'Plaque de cuisson', room: 'Cuisine', type: 'switch', on: false, from: '12:00', to: '13:30', info: 'Éclairage · Zigbee' },
+    entree: { id: 'entree', name: 'Lumière entrée',    room: 'Entrée',  type: 'switch', on: false, from: '18:30', to: '22:30', info: 'Zigbee' },
+  },
+};
+const ROOMS = ['Tout', 'Salon', 'Cuisine', 'Entrée'];
+const SCENES = [
+  { id: 'cinema',  name: 'Cinéma',  icon: 'film' },
+  { id: 'detente', name: 'Détente', icon: 'leaf' },
+  { id: 'dodo',    name: 'Dodo',    icon: 'moon' },
+  { id: 'fajr',    name: 'Fajr',    icon: 'sunrise' },
+];
+const LED_MODES = { ambi: 'Ambilight', couleur: 'Couleur', blanc: 'Blanc chaud' };
+const COULEURS = ['#FF9F43', '#FF5E7E', '#8E6CFF', '#3FA9F5', '#2ED3A2', '#FFFFFF'];
+
+/* ================= Utilitaires ================= */
+const $ = id => document.getElementById(id);
+const qs = (s, r = document) => r.querySelector(s);
+const qsa = (s, r = document) => [...r.querySelectorAll(s)];
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const nowMin = () => { const n = new Date(); return n.getHours() * 60 + n.getMinutes(); };
+const fmtDur = m => m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')}` : `${m} min`;
+const fr = (x, n = 2) => x.toFixed(n).replace('.', ',');
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// Animation de valeurs : chaque clé a au plus une animation en cours.
+const ease = t => 1 - Math.pow(1 - t, 3);
+const TW = {}, V = {};
+function animTo(key, to, ms, paint) {
+  cancelAnimationFrame(TW[key]);
+  const from = V[key] ?? to;
+  if (!ms || from === to) { V[key] = to; paint(to); return; }
+  const t0 = performance.now();
+  const f = now => {
+    const p = Math.min(1, (now - t0) / ms);
+    V[key] = from + (to - from) * ease(p);
+    paint(V[key]);
+    if (p < 1) TW[key] = requestAnimationFrame(f);
+  };
+  TW[key] = requestAnimationFrame(f);
+}
+
+function nextPrayer() {
+  const cur = nowMin();
+  for (const p of horaires()) {
+    if (p.name === 'Chourouq') continue;
+    if (toMin(p.time) > cur) return { ...p, in: fmtDur(toMin(p.time) - cur) };
+  }
+  const demain = new Date(Date.now() + 864e5), f = horaires(demain)[0];
+  return { ...f, in: fmtDur(24 * 60 - cur + toMin(f.time)) };
+}
+
+function stateText(d) {
+  if (!d.on) return 'Éteinte';
+  if (d.type === 'dimmer') return `${d.bri} %`;
+  if (d.type === 'led') return `${LED_MODES[d.mode]} · ${d.bri} %`;
+  if (d.type === 'tv') return d.playing ? `▶ ${d.app}` : `Pause · ${d.app}`;
+  return 'Allumée';
+}
+const devIcon = (d, s) => I[{ dimmer: 'bulb', led: 'led', tv: 'tv', switch: d.id === 'plaque' ? 'cooktop' : 'door' }[d.type]](s);
+const connBadge = () => `<div class="conn ${S.conn}"><span class="dot"></span>${{ maison: 'Maison', distance: 'À distance', connexion: 'Connexion…' }[S.conn]}</div>`;
+const sw = (on, attr) => `<button class="switch ${on ? 'on' : ''}" ${attr}><i></i></button>`;
+
+/* ================= Accueil ================= */
+function homeHTML() {
+  const np = nextPrayer();
+  return `
+  <header class="top"><button class="icon-btn" aria-label="Menu">${I.menu()}</button>${connBadge()}<div class="avatar">${initiale()}</div></header>
+  <h1 class="hello">Salam ${esc(S.profil.nom) || 'à vous'}</h1>
+  <p class="sub">Bienvenue chez vous</p>
+  <div class="strip">
+    <div><b>8°</b><span>Créteil · nuageux</span></div>
+    <div><b>21°</b><span>Intérieur</span></div>
+    <div class="amber"><b id="hpName">${np.name} ${np.time}</b><span id="hpIn">dans ${np.in}</span></div>
+  </div>
+  <div class="row-title"><h2>Scènes</h2></div>
+  <div class="scenes">${SCENES.map(sc => `
+    <button class="scene ${S.scene === sc.id ? 'on' : ''}" data-scene="${sc.id}"><span class="sq">${I[sc.icon](24)}</span>${sc.name}</button>`).join('')}
+  </div>
+  <div class="row-title"><h2>Appareils</h2><span class="muted" id="nOn"></span></div>
+  <div class="rooms">${ROOMS.map(r => `<button class="chip ${S.room === r ? 'on' : ''}" data-room="${r}">${r}</button>`).join('')}</div>
+  <div class="grid" id="grid">${gridHTML()}</div>`;
+}
+function gridHTML() {
+  return Object.values(S.d).filter(d => S.room === 'Tout' || d.room === S.room).map((d, i) => `
+    <div class="card fade-in ${d.on ? 'on' : ''}" data-open="${d.id}" style="animation-delay:${i * 40}ms">
+      <div class="card-ico">${devIcon(d)}</div>
+      <div class="card-foot">
+        <div><div class="card-name">${d.name}</div><div class="card-state">${stateText(d)}</div></div>
+        <button class="vtoggle ${d.on ? 'on' : ''}" data-toggle="${d.id}" aria-label="Allumer ou éteindre"><i></i></button>
+      </div>
+    </div>`).join('');
+}
+function patchHome() {
+  for (const d of Object.values(S.d)) {
+    const c = qs(`#tab-home [data-open="${d.id}"]`);
+    if (!c) continue;
+    c.classList.toggle('on', d.on);
+    qs('.vtoggle', c).classList.toggle('on', d.on);
+    qs('.card-state', c).textContent = stateText(d);
+  }
+  qsa('#tab-home [data-scene]').forEach(b => b.classList.toggle('on', S.scene === b.dataset.scene));
+  const n = Object.values(S.d).filter(d => d.on).length;
+  if ($('nOn')) $('nOn').textContent = `${n} allumé${n > 1 ? 's' : ''}`;
+}
+
+/* ================= Détail : éclairages ================= */
+// Arc de luminosité : moitié droite « ) » d'un cercle centré sur le pourcentage, qui entoure la valeur et l'état.
+// La valeur est à gauche, l'arc juste à sa droite ; en bas 0 %, en haut 100 %.
+const VB_W = 346, VB_H = 330;
+const AC = { cx: 96, cy: 165, R: 118, a0: 68, a1: -68 };   // a0 : bas de l'arc, a1 : haut (degrés)
+const apt = a => { const r = a * Math.PI / 180; return [AC.cx + AC.R * Math.cos(r), AC.cy + AC.R * Math.sin(r)]; };
+function arcD(a0, a1) {
+  if (Math.abs(a1 - a0) < .3) a1 = a0 - .3;
+  const [x0, y0] = apt(a0), [x1, y1] = apt(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${AC.R} ${AC.R} 0 0 ${a1 > a0 ? 1 : 0} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+// La valeur est linéaire en hauteur : chaque pourcent vaut le même déplacement vertical, où que soit le doigt.
+// Le bouton est placé sur l'arc à la hauteur qui correspond à la valeur.
+const ARC_HALF = AC.R * Math.sin(AC.a0 * Math.PI / 180);   // demi-hauteur de l'arc
+const ARC_TOP = AC.cy - ARC_HALF, ARC_BOTTOM = AC.cy + ARC_HALF;
+const briY = v => ARC_TOP + v / 100 * (ARC_BOTTOM - ARC_TOP);   // 0 % en haut, 100 % en bas
+const briAngle = v => Math.asin(clamp((briY(v) - AC.cy) / AC.R, -1, 1)) * 180 / Math.PI;
+function arcValue(svg, e) {
+  const b = svg.getBoundingClientRect(), y = (e.clientY - b.top) * VB_H / b.height;
+  return Math.round(clamp((y - ARC_TOP) / (ARC_BOTTOM - ARC_TOP) * 100, 1, 100));
+}
+// Pixels d'écran pour 1 % : le même sur l'arc et sur le reste de la zone.
+const pxPerPct = () => { const b = qs('#detail .arc').getBoundingClientRect(); return (ARC_BOTTOM - ARC_TOP) / 100 * b.height / VB_H; };
+
+function lampSVG() {
+  return `<svg class="lamp" viewBox="0 0 190 360">
+    <defs>
+      <linearGradient id="shade" x1="0" x2="1">
+        <stop offset="0" stop-color="#3b3b3b"/><stop offset=".3" stop-color="#151515"/><stop offset=".62" stop-color="#050505"/><stop offset="1" stop-color="#2e2e2e"/></linearGradient>
+      <linearGradient id="rim" x1="0" x2="1">
+        <stop offset="0" stop-color="#cfcfcb"/><stop offset=".5" stop-color="#8d8d89"/><stop offset="1" stop-color="#efefec"/></linearGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFE3A3" stop-opacity="1"/><stop offset=".6" stop-color="#FFD07A" stop-opacity=".5"/><stop offset="1" stop-color="#FFD07A" stop-opacity="0"/></linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#FFF7E2"/><stop offset=".45" stop-color="#FFD98F" stop-opacity=".6"/><stop offset="1" stop-color="#FFD98F" stop-opacity="0"/></radialGradient>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><filter id="beam" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <path d="M78 226 L162 226 L262 560 L-22 560 Z" fill="url(#cone)" filter="url(#beam)" style="opacity:var(--glow)"/>
+    <line x1="120" y1="-10" x2="120" y2="124" stroke="#181818" stroke-width="1.6"/>
+    <rect x="112" y="118" width="16" height="16" rx="3" fill="#1b1b1b"/>
+    <rect x="106" y="131" width="28" height="11" rx="3" fill="#232323"/>
+    <path d="M70 224 C70 176 91 146 120 143 C149 146 170 176 170 224 Z" fill="url(#shade)"/>
+    <path d="M84 212 C84 183 96 162 111 153" stroke="#fff" stroke-opacity=".2" stroke-width="5" fill="none" stroke-linecap="round"/>
+    <ellipse cx="120" cy="224" rx="50" ry="8" fill="url(#rim)"/>
+    <ellipse cx="120" cy="225" rx="44" ry="5.5" fill="#2b2b29"/>
+    <ellipse cx="120" cy="225" rx="44" ry="5.5" fill="#FFF8E6" style="opacity:var(--glow)"/>
+    <ellipse cx="120" cy="230" rx="78" ry="30" fill="url(#halo)" style="opacity:var(--glow)"/>
+  </svg>`;
+}
+function ledIllu(d) {
+  return `<svg class="lamp" viewBox="0 0 190 360" style="top:40px">
+    <defs>
+      <linearGradient id="ambi" x1="0" x2="1"><stop offset="0" stop-color="#FF5E7E"/><stop offset=".5" stop-color="#8E6CFF"/><stop offset="1" stop-color="#3FA9F5"/></linearGradient>
+      <linearGradient id="screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2a2a2a"/><stop offset="1" stop-color="#0c0c0c"/></linearGradient>
+      <filter id="soft" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="16"/></filter>
+    </defs>
+    <rect id="ledGlow" x="30" y="40" width="160" height="100" rx="12" fill="${ledFill(d)}" filter="url(#soft)" style="opacity:var(--glow);transition:fill .5s"/>
+    <rect x="40" y="50" width="140" height="80" rx="5" fill="#111"/>
+    <rect x="44" y="54" width="132" height="72" rx="3" fill="url(#screen)"/>
+    <path d="M56 58 L120 58 L80 120 L48 120 Z" fill="#fff" opacity=".05"/>
+    <path d="M90 130l-7 16M130 130l7 16" stroke="#111" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+}
+const ledFill = d => d.mode === 'ambi' ? 'url(#ambi)' : d.mode === 'blanc' ? '#FFC979' : d.color;
+
+// Plafonnier de l'entrée (lumière tout ou rien).
+function ceilingSVG() {
+  return `<svg class="lamp" viewBox="0 0 190 360">
+    <defs>
+      <linearGradient id="dome" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f1"/><stop offset="1" stop-color="#c9c9c4"/></linearGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFE3A3" stop-opacity="1"/><stop offset=".6" stop-color="#FFD07A" stop-opacity=".5"/><stop offset="1" stop-color="#FFD07A" stop-opacity="0"/></linearGradient>
+      <radialGradient id="halo"><stop offset="0" stop-color="#FFF7E2"/><stop offset=".45" stop-color="#FFD98F" stop-opacity=".6"/><stop offset="1" stop-color="#FFD98F" stop-opacity="0"/></radialGradient>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="9"/></filter><filter id="beam" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <g transform="translate(0 46)">
+    <path d="M72 60 L168 60 L262 560 L-22 560 Z" fill="url(#cone)" filter="url(#beam)" style="opacity:var(--glow)"/>
+    <rect x="116" y="-60" width="8" height="64" fill="#D9D9D4"/>
+    <rect x="58" y="-4" width="124" height="14" rx="3" fill="#E4E4E0"/>
+    <path d="M68 10 H172 Q172 52 120 58 Q68 52 68 10 Z" fill="url(#dome)"/>
+    <path d="M68 10 H172 Q172 52 120 58 Q68 52 68 10 Z" fill="#FFF6DA" style="opacity:var(--glow)"/>
+    <path d="M82 18 Q84 40 104 48" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <ellipse cx="120" cy="58" rx="70" ry="24" fill="url(#halo)" style="opacity:var(--glow)"/>
+    </g>
+  </svg>`;
+}
+// Réglette LED sous le meuble, au-dessus de la plaque de cuisson (tout ou rien).
+function cabinetSVG() {
+  return `<svg class="lamp" viewBox="0 0 190 360">
+    <defs>
+      <linearGradient id="cab" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2b2b"/><stop offset="1" stop-color="#111"/></linearGradient>
+      <linearGradient id="cone" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFE3A3" stop-opacity="1"/><stop offset=".6" stop-color="#FFD07A" stop-opacity=".6"/><stop offset="1" stop-color="#FFD07A" stop-opacity=".3"/></linearGradient>
+      <radialGradient id="pool"><stop offset="0" stop-color="#FFE7B0" stop-opacity=".9"/><stop offset="1" stop-color="#FFE7B0" stop-opacity="0"/></radialGradient>
+      <filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter><filter id="beamP" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+    </defs>
+    <g transform="translate(0 34)">
+    <!-- meuble haut et réglette LED -->
+    <rect x="22" y="-40" width="178" height="96" rx="6" fill="url(#cab)"/>
+    <rect x="36" y="56" width="150" height="5" rx="2.5" fill="#3a3a3a"/>
+    <rect x="36" y="56" width="150" height="5" rx="2.5" fill="#FFF8E4" style="opacity:var(--glow)"/>
+    <!-- faisceau doux qui s'arrête sur le plan de cuisson -->
+    <path d="M38 62 L184 62 L196 190 L26 190 Z" fill="url(#cone)" filter="url(#beamP)" style="opacity:var(--glow)"/>
+    <!-- plaque de cuisson vue en perspective, éclairée par-dessus -->
+    <path d="M16 190 L204 190 L194 210 L26 210 Z" fill="#1c1c1c"/>
+    <ellipse cx="110" cy="199" rx="80" ry="7" fill="url(#pool)" style="opacity:var(--glow)"/>
+    <ellipse cx="72" cy="200" rx="22" ry="4.5" fill="none" stroke="#4a4a4a" stroke-width="1.5"/>
+    <ellipse cx="148" cy="200" rx="22" ry="4.5" fill="none" stroke="#4a4a4a" stroke-width="1.5"/>
+    <rect x="26" y="210" width="168" height="7" rx="2" fill="#0e0e0e"/>
+    </g>
+  </svg>`;
+}
+
+function lightHTML(d) {
+  const tor = d.type === 'switch';
+  const ticks = `<div class="ticks"><span>0 %</span>${'<i></i>'.repeat(6)}<span>100 %</span></div>`;
+  const illu = d.type === 'led' ? ledIllu(d) : d.type === 'dimmer' ? lampSVG() : d.id === 'plaque' ? cabinetSVG() : ceilingSVG();
+  const tags = {
+    salon: ['Fajr', 'Pause TV · 50 %', 'Cinéma · éteinte', 'Dodo'],
+    led: ['Détente', 'Cinéma', 'Fajr · 2200 → 2700 K', 'Dodo'],
+    entree: ['Fajr · allumée', 'Cinéma · éteinte', 'Mode nuit · éteinte', 'Dodo'],
+    plaque: ['Dodo'],
+  }[d.id];
+  return `
+  <div class="ambient" ${d.type === 'led' ? 'style="background:radial-gradient(90% 55% at 75% 22%, rgba(160,120,255,.35), rgba(160,120,255,0) 70%)"' : ''}></div>
+  ${illu}
+  <header class="top"><button class="icon-btn" data-back aria-label="Retour">${I.back()}</button></header>
+  <div class="light-head">
+    <h1>${d.name.replace(' ', '<br>')}</h1>
+    <p class="sub">${d.room} · ${d.info}</p>
+    ${sw(d.on, `data-toggle="${d.id}" id="dSwitch"`)}
+  </div>
+  ${d.type === 'led' ? `
+  <div class="blk" style="margin-top:22px">
+    <div class="seg" id="ledModes">${Object.entries(LED_MODES).map(([k, v]) => `<button class="${d.mode === k ? 'on' : ''}" data-mode="${k}">${v}</button>`).join('')}</div>
+    <div class="swatches" id="swatches" style="${d.mode === 'couleur' ? '' : 'display:none'}">
+      ${COULEURS.map(c => `<button class="swatch ${d.color === c ? 'on' : ''}" style="background:${c}" data-color="${c}"></button>`).join('')}
+      <label class="swatch custom ${COULEURS.includes(d.color) ? '' : 'on'}" id="customSw" title="Couleur personnalisée">
+        <span style="background:${COULEURS.includes(d.color) ? '#fff' : d.color}"></span>
+        <input type="color" value="${d.color}" data-custom aria-label="Couleur personnalisée">
+      </label>
+    </div>
+  </div>` : ''}
+  <div class="arc-zone ${d.on ? '' : 'off'} ${tor ? 'tor' : ''}" id="arcZone">
+    <div class="arc-pad" data-swipe></div>
+    <span class="arc-lbl hi">${tor ? 'Off' : 'Faible'}</span>
+    <svg class="arc" viewBox="0 0 ${VB_W} ${VB_H}" data-arc>
+      <path class="arc-hit" d="${arcD(AC.a0, AC.a1)}"/>
+      <path class="arc-track" d="${arcD(AC.a0, AC.a1)}"/>
+      <path class="arc-fill" id="arcFill"/>
+      <circle class="arc-knob" id="arcKnob" r="${tor ? 11 : 8}"/>
+    </svg>
+    <span class="arc-lbl lo">${tor ? 'On' : 'Élevée'}</span>
+    <div class="arc-val"><b id="arcVal"></b><span id="arcSub"></span><span class="hint">↑ glisser ↓</span></div>
+  </div>
+  ${tor ? '' : `<div class="presets" id="presets">${(d.presets || PRESETS).map(v => `<button class="chip" data-preset="${v}">${v} %</button>`).join('')}</div>`}
+  <div class="blk">
+    <h3>Programmation</h3>
+    <div class="sched-row">
+      <label>De <input class="time-in" type="time" value="${d.from}" data-time="from"></label>
+      <label>À <input class="time-in" type="time" value="${d.to}" data-time="to"></label>
+    </div>
+  </div>
+  ${tor ? `
+  <div class="blk"><div class="list">
+    <div class="li"><div class="grow"><div class="t">Aujourd'hui</div><div class="s">Consommation estimée</div></div><span class="v">${fr(ENERGIE_JOUR(d.id) * 1000, 0)} Wh</span></div>
+  </div></div>` : `
+  <div class="blk">
+    <div class="hd"><h3>Intensité au réveil Fajr</h3><b id="hsVal">${d.fajr} %</b></div>
+    <div class="hslider" data-hs><div class="hs-track"></div><div class="hs-fill" id="hsFill"></div><div class="hs-knob" id="hsKnob"></div></div>
+    ${ticks}
+  </div>`}
+  <div class="section"><h3>Utilisée dans</h3><div class="tags">${tags.map(t => `<span class="tag">${t}</span>`).join('')}</div></div>`;
+}
+const PRESETS = [10, 25, 50, 75, 100];
+
+// Position de l'arc. Pour une lumière tout ou rien, l'arc n'a que deux positions : en haut On, en bas Off.
+const paintArc = v => {
+  const a = briAngle(v), [kx, ky] = apt(a);
+  $('arcFill')?.setAttribute('d', arcD(AC.a1, a));
+  $('arcKnob')?.setAttribute('cx', kx.toFixed(2));
+  $('arcKnob')?.setAttribute('cy', ky.toFixed(2));
+};
+const paintBri = v => {
+  paintArc(v);
+  const d = S.d[S.detail];
+  if ($('arcVal')) $('arcVal').textContent = d?.on ? `${Math.round(v)} %` : 'Off';
+};
+// Cale une valeur sur le palier de l'appareil (10 % pour le salon), sans descendre sous le premier palier.
+const snap = (d, v) => d.step ? clamp(Math.round(v / d.step) * d.step, d.step, 100) : clamp(Math.round(v), 1, 100);
+const paintGlow = v => $('detail').style.setProperty('--glow', (v / 100).toFixed(3));
+const paintFajr = v => {
+  if ($('hsFill')) $('hsFill').style.width = `${v}%`;
+  if ($('hsKnob')) $('hsKnob').style.left = `${v}%`;
+  if ($('hsVal')) $('hsVal').textContent = `${Math.round(v)} %`;
+};
+
+// Applique l'état de la lumière ouverte à l'écran, avec ou sans animation.
+function applyLight(ms = 500) {
+  const d = S.d[S.detail];
+  if (d.type === 'switch') {
+    animTo('bri', d.on ? 100 : 0, ms, paintArc);
+    animTo('glow', d.on ? 100 : 0, ms ? Math.max(ms, 600) : 0, paintGlow);
+    const b = $('arcVal'), txt = d.on ? 'On' : 'Off';
+    b.style.transform = ''; b.style.opacity = '';
+    if (b.textContent && b.textContent !== txt) {
+      // Le nouveau mot arrive par le bas (On) ou par le haut (Off).
+      b.classList.remove('roll-up', 'roll-down');
+      void b.offsetWidth;
+      b.classList.add(d.on ? 'roll-down' : 'roll-up');
+    }
+    b.textContent = txt;
+    $('arcSub').textContent = d.on ? 'Allumée' : 'Éteinte';
+  } else {
+    animTo('bri', d.bri, ms, paintBri);
+    animTo('glow', d.on ? d.bri : 0, ms ? Math.max(ms, 600) : 0, paintGlow);
+    $('arcSub').textContent = d.on ? 'Luminosité' : 'Éteinte';
+    qsa('#presets [data-preset]').forEach(c => c.classList.toggle('on', d.on && +c.dataset.preset === d.bri));
+  }
+  $('arcZone')?.classList.toggle('off', !d.on);
+  $('dSwitch')?.classList.toggle('on', d.on);
+  patchHome();
+}
+function setBri(v, ms) {
+  const d = S.d[S.detail];
+  d.bri = v; d.on = true; S.scene = null;
+  applyLight(ms);
+}
+function setFajr(v, ms) { S.d[S.detail].fajr = v; animTo('fajr', v, ms, paintFajr); }
+
+/* ================= Détail : TV et prises ================= */
+const CX = 120, CY = 120, R = 98;
+const pt = a => { const r = a * Math.PI / 180; return [CX + R * Math.cos(r), CY + R * Math.sin(r)]; };
+function dArc(a0, a1) {
+  if (a1 - a0 < .5) a1 = a0 + .5;
+  const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${R} ${R} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+function dialValue(svg, e) {
+  const b = svg.getBoundingClientRect();
+  const x = (e.clientX - b.left) * 240 / b.width, y = (e.clientY - b.top) * 240 / b.height;
+  let a = Math.atan2(y - CY, x - CX) * 180 / Math.PI;
+  if (a < 0) a += 360;
+  if (a < 135) a += 360;
+  if (a > 405) a = a < 450 ? 405 : 135;
+  return Math.round((a - 135) / 2.7);
+}
+const paintVol = v => {
+  const [kx, ky] = pt(135 + 2.7 * v);
+  $('dialFill')?.setAttribute('d', dArc(135, 135 + 2.7 * v));
+  $('dialKnob')?.setAttribute('cx', kx.toFixed(2));
+  $('dialKnob')?.setAttribute('cy', ky.toFixed(2));
+  if ($('dialVal')) $('dialVal').textContent = `${Math.round(v)} %`;
+};
+
+function tvHTML(d) {
+  return `
+  <header class="top"><button class="icon-btn" data-back aria-label="Retour">${I.back()}</button><span></span><button class="icon-btn">${I.dots()}</button></header>
+  <div class="media-title"><h1 id="tvTitle"></h1><p id="tvSub"></p></div>
+  <div class="dial-wrap">
+    <svg class="dial" viewBox="0 0 240 240" data-dial>
+      <path class="dial-track" d="${dArc(135, 405)}"/><path class="dial-fill" id="dialFill"/><circle class="dial-knob" id="dialKnob" r="10"/>
+    </svg>
+    <div class="dial-val"><b id="dialVal"></b><span>Volume</span></div>
+  </div>
+  <div class="controls">
+    <button aria-label="Précédent">${I.prev(26)}</button>
+    <button class="play" data-play aria-label="Lecture ou pause" id="playBtn"></button>
+    <button aria-label="Suivant">${I.next(26)}</button>
+  </div>
+  <div class="section"><h3>Applications</h3>
+    <div class="apps">${['Netflix', 'YouTube', 'Disney+', 'Prime'].map(a => `<button class="app" data-app="${a}">${a}</button>`).join('')}</div>
+  </div>
+  <div class="section"><h3>Automatique</h3><div class="tags"><span class="tag">Lecture → Cinéma</span><span class="tag">Pause → blanc chaud 25 %</span><span class="tag">TV éteinte → LED éteinte</span></div></div>
+  <button class="big-btn" data-toggle="tv" id="tvPower"></button>`;
+}
+function patchTV() {
+  const d = S.d.tv;
+  $('tvTitle').textContent = d.on ? (d.playing ? 'En lecture' : 'En pause') : 'TV éteinte';
+  $('tvSub').textContent = `${d.name} · ${d.on ? d.app : '—'}`;
+  $('playBtn').innerHTML = d.on && d.playing ? I.pause(26) : I.play(26);
+  qsa('#detail [data-app]').forEach(b => b.classList.toggle('on', d.on && d.app === b.dataset.app));
+  $('tvPower').className = `big-btn ${d.on ? '' : 'dark'}`;
+  $('tvPower').innerHTML = `${I.power(18)} ${d.on ? 'Éteindre la TV' : 'Allumer la TV'}`;
+  patchHome();
+}
+
+function openDetail(id) {
+  S.detail = id;
+  const d = S.d[id], el = $('detail');
+  el.scrollTop = 0;
+  if (d.type === 'tv') {
+    el.innerHTML = tvHTML(d);
+    V.vol = d.vol; paintVol(d.vol); patchTV();
+  } else {
+    el.innerHTML = lightHTML(d);
+    const pos = d.type === 'switch' ? (d.on ? 100 : 0) : d.bri;
+    V.bri = pos; V.fajr = d.fajr; V.glow = 0;
+    paintArc(pos); paintGlow(0);
+    if (d.fajr != null) paintFajr(d.fajr);
+    applyLight(0); animTo('glow', 0, 0, paintGlow);
+    setTimeout(() => applyLight(700), 250);   // la lumière s'allume une fois l'écran arrivé
+  }
+  el.classList.remove('hidden');
+}
+function closeDetail() { drag = null; S.detail = null; $('detail').classList.add('hidden'); }
+
+function toggleDevice(id) {
+  const d = S.d[id];
+  d.on = !d.on; S.scene = null;
+  if (S.detail === id) return d.type === 'tv' ? patchTV() : applyLight(600);
+  patchHome();
+}
+
+/* ================= Prières ================= */
+function prieresHTML() {
+  const np = nextPrayer(), cur = nowMin(), vendredi = new Date().getDay() === 5;
+  const sonNom = S.adhanId === 'perso' ? S.adhanPerso.name : ADHANS.find(a => a.id === S.adhanId).name;
+  return `
+  <header class="top"><span class="page-title">Prières</span>${connBadge()}</header>
+  <p class="sub" style="margin-top:-10px">${esc(S.profil.mosquee)} · horaires Mawaqit</p>
+  <div class="hero"><span class="ring"></span><span class="ring r2"></span>
+    <div class="k">Prochaine prière</div><div class="big">${np.name} · ${np.time}</div><div class="s">dans ${np.in}</div>
+  </div>
+  <div class="list">${horaires().map(p => `
+    <div class="li ${p.name === np.name ? 'next' : toMin(p.time) < cur ? 'past' : ''}">
+      <div class="grow"><div class="t">${p.name}</div>${p.name === 'Dhuhr' && vendredi ? `<div class="s">Jumu'a à ${JUMUA}</div>` : ''}</div>
+      <span class="v">${p.time}</span></div>`).join('')}
+  </div>
+  <div class="row-title" style="margin-top:24px"><h2>Réglages</h2></div>
+  <div class="list">
+    <div class="li click" data-sheet="rappel"><div class="grow"><div class="t">Rappel avant la prière</div>
+      <div class="s">${S.rappels ? `${S.rappelMin} min avant` : 'Désactivé'}</div></div><span class="chev">${I.chev(18)}</span></div>
+    <div class="li click" data-sheet="adhan"><div class="grow"><div class="t">Adhan</div>
+      <div class="s">${S.adhan ? sonNom : 'Désactivé'}</div></div><span class="chev">${I.chev(18)}</span></div>
+    <div class="li"><div class="grow"><div class="t">Réveil lumineux Fajr</div><div class="s">30 min avant · LED + salon</div></div>${sw(S.reveil, 'data-flag="reveil"')}</div>
+    <div class="li"><div class="grow"><div class="t">Mode Ramadan</div><div class="s">Suhoor 45 min avant Fajr · Iftar</div></div>${sw(S.ramadan, 'data-flag="ramadan"')}</div>
+  </div>
+  <p class="muted" style="text-align:center;margin-top:18px">Source : mawaqit.net · ${esc(S.profil.mosquee)}</p>`;
+}
+
+/* ---------- Feuilles du bas ---------- */
+const audio = new Audio();
+let enLecture = null;
+audio.addEventListener('ended', () => { enLecture = null; patchPlayBtns(); });
+
+function openSheet(html) {
+  $('sheet').innerHTML = `<div class="grab"></div>${html}`;
+  $('sheet').scrollTop = 0;
+  $('sheetBg').classList.add('show');
+  $('sheet').classList.add('show');
+}
+function closeSheet() {
+  $('sheetBg').classList.remove('show');
+  $('sheet').classList.remove('show');
+  audio.pause(); enLecture = null;
+  $('tab-prieres').innerHTML = prieresHTML();
+  $('tab-reglages').innerHTML = reglagesHTML();
+}
+
+function rappelSheet() {
+  openSheet(`
+    <h2>Rappel avant la prière</h2>
+    <p class="sub">Une notification arrive avant chaque prière.</p>
+    <div class="list"><div class="li"><div class="grow"><div class="t">Activer le rappel</div></div>${sw(S.rappels, 'data-flag="rappels" id="rapSw"')}</div></div>
+    <div class="stepper">
+      <button data-step="-5" aria-label="Moins">−</button>
+      <div class="num"><b id="rapVal">${S.rappelMin}</b><small>minutes avant</small></div>
+      <button data-step="5" aria-label="Plus">+</button>
+    </div>
+    <div class="chips">${[5, 10, 15, 20, 30, 45, 60].map(m => `<button class="chip ${S.rappelMin === m ? 'on' : ''}" data-rap="${m}">${m} min</button>`).join('')}</div>
+    <button class="done-btn" data-close>Terminé</button>`);
+  V.rap = S.rappelMin;
+}
+function setRappel(m) {
+  S.rappelMin = clamp(m, 5, 60);
+  S.rappels = true;
+  $('rapSw')?.classList.add('on');
+  animTo('rap', S.rappelMin, 350, v => $('rapVal') && ($('rapVal').textContent = Math.round(v)));
+  qsa('#sheet [data-rap]').forEach(c => c.classList.toggle('on', +c.dataset.rap === S.rappelMin));
+}
+
+function adhanSheet() {
+  const sons = [...ADHANS, ...(S.adhanPerso ? [{ id: 'perso', name: S.adhanPerso.name, note: 'Votre fichier', url: S.adhanPerso.url }] : [])];
+  openSheet(`
+    <h2>Adhan</h2>
+    <p class="sub">Joué à l'heure de chaque prière, sur le téléphone.</p>
+    <div class="list"><div class="li"><div class="grow"><div class="t">Activer l'adhan</div></div>${sw(S.adhan, 'data-flag="adhan"')}</div></div>
+    <h3>Son</h3>
+    <div class="list">${sons.map(a => `
+      <div class="li click" data-pick="${a.id}">
+        <span class="radio ${S.adhanId === a.id ? 'on' : ''}"></span>
+        <div class="grow"><div class="t">${a.name}</div><div class="s">${a.note}</div></div>
+        <button class="playbtn" data-preview="${a.id}" aria-label="Écouter">${I.play(16)}</button>
+      </div>`).join('')}
+      <div class="li click" data-file><span class="playbtn">${I.folder(18)}</span>
+        <div class="grow"><div class="t">Choisir un fichier…</div><div class="s">MP3, M4A, OGG ou WAV depuis le téléphone</div></div></div>
+    </div>
+    <h3>Pour les prières</h3>
+    <div class="chips" style="justify-content:flex-start">${PRIERES_ADHAN.map(p => `<button class="chip ${S.adhanPour[p] ? 'on' : ''}" data-pour="${p}">${p}</button>`).join('')}</div>
+    <button class="done-btn" data-close>Terminé</button>`);
+  patchPlayBtns();
+}
+const sonUrl = id => id === 'perso' ? S.adhanPerso.url : ADHANS.find(a => a.id === id).url;
+function preview(id) {
+  if (enLecture === id) { audio.pause(); enLecture = null; }
+  else { audio.src = sonUrl(id); audio.currentTime = 0; audio.play().catch(() => toast('Lecture impossible ici')); enLecture = id; }
+  patchPlayBtns();
+}
+function patchPlayBtns() {
+  qsa('#sheet [data-preview]').forEach(b => {
+    const on = enLecture === b.dataset.preview;
+    b.classList.toggle('on', on);
+    b.innerHTML = on ? I.pause(16) : I.play(16);
+  });
+}
+$('adhanFile').addEventListener('change', e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (S.adhanPerso) URL.revokeObjectURL(S.adhanPerso.url);
+  S.adhanPerso = { name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f) };
+  S.adhanId = 'perso'; S.adhan = true;
+  e.target.value = '';
+  adhanSheet();
+  toast('Adhan personnalisé sélectionné');
+});
+
+/* ================= Énergie ================= */
+// Données simulées et reproductibles : un profil horaire par appareil.
+function rng(seed) { return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const PROFILS = {
+  tv:     { kw: .066, veille: .0005, h: { 12: .3, 13: .3, 18: .5, 19: .8, 20: .9, 21: .9, 22: .7, 23: .3 } },
+  salon:  { kw: .04,  veille: 0,     h: { 6: .6, 7: .5, 17: .6, 18: .9, 19: .9, 20: .9, 21: .8, 22: .6 } },
+  led:    { kw: .012, veille: .0003, h: { 6: .5, 19: .8, 20: .9, 21: .9, 22: .8 } },
+  plaque: { kw: .01,  veille: 0,     h: { 12: .6, 13: .4, 19: .6, 20: .5 } },
+  entree: { kw: .006, veille: 0,     h: { 6: .6, 7: .5, 18: .5, 19: .4, 23: .3 } },
+};
+const KIND = { tv: 'estimée', salon: 'mesurée', led: 'estimée', plaque: 'estimée', entree: 'estimée' };
+function hourly(id, daysAgo) {
+  const p = PROFILS[id], r = rng(id.charCodeAt(0) * 7919 + id.length * 104729 + daysAgo * 131), h = new Date().getHours();
+  return Array.from({ length: 24 }, (_, i) => {
+    const x = p.h[i] ? p.kw * p.h[i] * (.6 + .8 * r()) : p.veille;
+    return daysAgo === 0 && i > h ? 0 : x;
+  });
+}
+const sum = a => a.reduce((x, y) => x + y, 0);
+const dayTotal = (id, daysAgo) => sum(hourly(id, daysAgo));
+const ENERGIE_JOUR = id => dayTotal(id, 0);
+const IDS = Object.keys(PROFILS);
+const dayDate = k => new Date(Date.now() - (6 - k) * 864e5);
+const weekTotals = () => Array.from({ length: 7 }, (_, k) => sum(IDS.map(id => dayTotal(id, 6 - k))));
+function monthly(id) {
+  const avg = sum(Array.from({ length: 7 }, (_, k) => dayTotal(id, k + 1))) / 7, r = rng(id.charCodeAt(0) * 31), now = new Date();
+  return Array.from({ length: 12 }, (_, k) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - 11 + k, 1);
+    const jours = k === 11 ? now.getDate() : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    return avg * jours * (1 + .2 * Math.cos(d.getMonth() / 12 * 2 * Math.PI)) * (.85 + .3 * r());
+  });
+}
+const JOURS = 'LMMJVSD';
+const dayLabel = k => k === 6 ? "Aujourd'hui" : dayDate(k).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'short' }).replace(/^./, c => c.toUpperCase());
+
+function energieHTML() {
+  const wt = weekTotals(), max = Math.max(...wt);
+  return `
+  <header class="top"><span class="page-title">Énergie</span>${connBadge()}</header>
+  <div class="hero"><span class="ring"></span><span class="ring r2"></span>
+    <div class="k" id="eDayLbl">${dayLabel(S.eDay)}</div>
+    <div class="big"><span id="eKwh">${fr(wt[S.eDay])}</span> kWh</div>
+    <div class="s">≈ <span id="eEur">${fr(wt[S.eDay] * .2516)}</span> € · tarif base</div>
+  </div>
+  <div class="row-title"><h2>7 derniers jours</h2><span class="muted">${fr(sum(wt))} kWh</span></div>
+  <div class="bars">${wt.map((v, k) => `<button class="${k === S.eDay ? 'sel' : ''}" data-eday="${k}"><i style="height:${v / max * 88}%"></i><span>${JOURS[(dayDate(k).getDay() + 6) % 7]}</span></button>`).join('')}</div>
+  <div class="row-title" style="margin-top:24px"><h2>Par appareil</h2></div>
+  <div class="seg small">${PERIODES.map(([k, l]) => `<button class="${S.eGran === k ? 'on' : ''}" data-gran="${k}">${l}</button>`).join('')}</div>
+  <p class="muted" id="eCaption" style="margin:10px 0 12px"></p>
+  <div class="list" id="eDevs"></div>`;
+}
+const PERIODES = [['heure', 'Heure'], ['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois']];
+// Consommation d'un appareil sur la période choisie.
+function periodTotal(id) {
+  switch (S.eGran) {
+    case 'heure': return hourly(id, 0)[new Date().getHours()];
+    case 'jour': return dayTotal(id, 6 - S.eDay);
+    case 'semaine': return sum(Array.from({ length: 7 }, (_, k) => dayTotal(id, k)));
+    default: return monthly(id)[11];
+  }
+}
+function devRows() {
+  const mois = new Date().toLocaleDateString('fr-FR', { month: 'long' });
+  $('eCaption').textContent = {
+    heure: `Heure en cours · depuis ${new Date().getHours()} h 00`,
+    jour: dayLabel(S.eDay),
+    semaine: '7 derniers jours',
+    mois: `Mois de ${mois}`,
+  }[S.eGran];
+  const rows = IDS.map(id => ({ id, tot: periodTotal(id) })).sort((a, b) => b.tot - a.tot);
+  const max = rows[0].tot || 1;
+  $('eDevs').innerHTML = rows.map(({ id, tot }, i) => `
+    <div class="li"><div class="grow"><div class="t">${S.d[id].name}</div><div class="s">${KIND[id]}</div>
+      <div class="meter"><i style="width:${Math.max(tot / max * 100, 1.5)}%;animation-delay:${i * 50}ms"></i></div></div>
+      <span class="v">${tot < .1 ? fr(tot * 1000, 0) + ' Wh' : fr(tot) + ' kWh'}</span></div>`).join('');
+}
+function selectDay(k) {
+  const wt = weekTotals();
+  S.eDay = k;
+  qsa('#tab-energie [data-eday]').forEach(b => b.classList.toggle('sel', +b.dataset.eday === k));
+  $('eDayLbl').textContent = dayLabel(k);
+  animTo('eKwh', wt[k], 600, v => { $('eKwh').textContent = fr(v); $('eEur').textContent = fr(v * .2516); });
+  if (S.eGran === 'jour') devRows();
+}
+
+/* ================= Réglages ================= */
+/* ---------- Accès à distance ----------
+   Rien n'est écrit dans le code : le Wi-Fi, les adresses et le réseau ZeroTier sont saisis dans l'appli
+   et gardés sur le téléphone. Dans la maquette, ils sont gardés dans le navigateur. */
+const CFG_KEY = 'baytii.acces';
+const CFG_VIDE = { ssid: '', local: '', zt: false, ztNet: '', ztHa: '' };
+function loadCfg() {
+  let c = null;
+  try { c = JSON.parse(localStorage.getItem(CFG_KEY)); } catch { }
+  c = { ...CFG_VIDE, ...(c || {}) };
+  // Identifiant ZeroTier propre à l'appli (dans la vraie appli, il est créé par libzt au premier lancement).
+  if (!c.nodeId) c.nodeId = Array.from({ length: 10 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+  return c;
+}
+function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(S.cfg)); } catch { } }
+const host = u => u.replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+const CHECKS = {
+  ssid: v => v.trim().length > 0 || 'Indiquez le nom du Wi-Fi de la maison',
+  local: v => /^https?:\/\/[^\s/]+/.test(v) || 'Adresse du type http://192.168.1.10:8123',
+  ztNet: v => /^[0-9a-f]{16}$/i.test(v) || 'L\'identifiant du réseau fait 16 caractères (0-9, a-f)',
+  ztHa: v => /^(\d{1,3}\.){3}\d{1,3}(:\d+)?$/.test(v) || 'Adresse ZeroTier du serveur, du type 10.147.17.5',
+};
+function cfgErrors(c = S.cfg) {
+  const keys = ['ssid', 'local', ...(c.zt ? ['ztNet', 'ztHa'] : [])];
+  return keys.map(k => [k, CHECKS[k](c[k])]).filter(([, r]) => r !== true);
+}
+const localOk = () => CHECKS.ssid(S.cfg.ssid) === true && CHECKS.local(S.cfg.local) === true;
+const distOk = () => S.cfg.zt && cfgErrors().length === 0;
+
+function accesSheet() {
+  const c = S.cfg, f = (k, lbl, ph, extra = '') => `
+    <label class="field"><span>${lbl}</span>
+      <input class="in" data-cfg="${k}" value="${c[k]}" placeholder="${ph}" autocomplete="off" spellcheck="false" ${extra}>
+      <small class="err" data-err="${k}"></small></label>`;
+  openSheet(`
+    <h2>Accès à distance</h2>
+    <p class="sub">Ces réglages restent sur le téléphone : ils ne sont jamais écrits dans le code de l'appli.</p>
+    <h3>À la maison</h3>
+    <div class="field-row">${f('ssid', 'Wi-Fi de la maison', 'Nom du réseau Wi-Fi')}
+      <button class="chip" data-wifi>Wi-Fi actuel</button></div>
+    ${f('local', 'Adresse de Home Assistant', 'http://192.168.1.10:8123', 'inputmode="url"')}
+    <h3>En dehors de la maison</h3>
+    <div class="list"><div class="li"><div class="grow"><div class="t">Accès par ZeroTier</div>
+      <div class="s">Tunnel propre à l'appli, sans VPN sur le téléphone</div></div>${sw(c.zt, 'data-zt')}</div></div>
+    <div id="ztFields" style="${c.zt ? '' : 'display:none'}">
+      ${f('ztNet', 'Identifiant du réseau ZeroTier', '16 caractères, ex. 8056c2e21c000001')}
+      ${f('ztHa', 'Adresse de Home Assistant dans ZeroTier', 'ex. 10.147.17.5')}
+      <div class="node">
+        <div><span>Identifiant de cette appli</span><b>${c.nodeId}</b></div>
+        <button class="chip" data-copy="${c.nodeId}">Copier</button>
+      </div>
+      <p class="muted" style="margin-top:8px">Sur my.zerotier.com, ouvrez votre réseau, puis cochez cet identifiant dans « Members » pour l'autoriser.</p>
+    </div>
+    <div class="test" id="cfgTest"></div>
+    <button class="big-btn" data-test style="height:46px;font-size:14px">Tester la connexion</button>
+    <button class="done-btn" data-savecfg>Enregistrer</button>`);
+  S.cfgDraft = { ...c };
+}
+function showErrors() {
+  const errs = Object.fromEntries(cfgErrors(S.cfgDraft));
+  qsa('#sheet [data-err]').forEach(e => { e.textContent = errs[e.dataset.err] || ''; });
+  qsa('#sheet [data-cfg]').forEach(i => i.classList.toggle('bad', !!errs[i.dataset.cfg]));
+  return Object.keys(errs).length === 0;
+}
+function testCfg() {
+  const t = $('cfgTest');
+  if (!showErrors()) { t.className = 'test ko'; t.textContent = 'Complétez les champs en rouge.'; return; }
+  t.className = 'test'; t.textContent = 'Test en cours…';
+  setTimeout(() => {
+    const d = S.cfgDraft;
+    t.className = 'test ok';
+    t.innerHTML = `✓ Local : ${host(d.local)} répond · 12 ms` + (d.zt ? `<br>✓ ZeroTier : réseau ${d.ztNet.slice(0, 4)}…${d.ztNet.slice(-4)} · ${d.ztHa} répond · 85 ms` : '')
+      + '<br><span class="muted">Test simulé dans la maquette</span>';
+  }, 1100);
+}
+
+/* ---------- Profil (prénom, mosquée) ---------- */
+const PROFIL_KEY = 'baytii.profil';
+const esc = t => String(t ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const initiale = () => esc((S.profil.nom.trim()[0] || '·').toUpperCase());
+function loadProfil() {
+  let p = null; try { p = JSON.parse(localStorage.getItem(PROFIL_KEY)); } catch { }
+  return { nom: '', mosquee: MOSQUEE, fait: false, ...(p || {}) };
+}
+function saveProfil() { try { localStorage.setItem(PROFIL_KEY, JSON.stringify(S.profil)); } catch { } }
+function nomSheet() {
+  openSheet(`
+    <h2>Votre prénom</h2>
+    <p class="sub">Affiché sur l'accueil : « Salam … ».</p>
+    <label class="field" style="margin-top:18px"><span>Prénom</span>
+      <input class="in" id="nomIn" value="${esc(S.profil.nom)}" placeholder="Votre prénom" autocomplete="given-name" maxlength="24"></label>
+    <button class="done-btn" data-savenom>Enregistrer</button>`);
+  setTimeout(() => $('nomIn')?.focus(), 350);
+}
+
+/* ---------- Premier lancement : les informations nécessaires, étape par étape ----------
+   Dans l'appli, les autorisations (localisation, notifications) ouvrent les vraies demandes d'Android
+   et la connexion à Home Assistant passe par sa page de connexion. Ici, elles sont simulées. */
+const ONB = ['bienvenue', 'prenom', 'localisation', 'maison', 'ha', 'distance', 'mosquee', 'notifs', 'fin'];
+function onbStart() { S.onb = 0; S.cfgDraft = { ...S.cfg }; S.onbData = { nom: S.profil.nom, mosquee: S.profil.mosquee }; $('onb').classList.remove('hidden'); onbRender(); }
+function onbRender() {
+  const k = ONB[S.onb], c = S.cfgDraft, o = S.onbData;
+  const f = (key, lbl, ph, extra = '') => `
+    <label class="field"><span>${lbl}</span>
+      <input class="in" data-ocfg="${key}" value="${esc(c[key])}" placeholder="${ph}" autocomplete="off" spellcheck="false" ${extra}>
+      <small class="err" data-oerr="${key}"></small></label>`;
+  const ic = (n) => `<div class="big-ic">${I[n](30)}</div>`;
+  const etapes = {
+    bienvenue: `<div class="logo">${I.home(40)}</div>
+      <h1>Bienvenue dans Baytii</h1>
+      <p class="lead">Quelques réglages pour relier l'appli à votre Home Assistant. Tout reste sur ce téléphone : rien n'est envoyé ailleurs.</p>`,
+    prenom: `${ic('sliders')}<h1>Comment vous appeler ?</h1>
+      <p class="lead">Votre prénom s'affiche sur l'accueil. Vous pourrez le changer dans les Réglages.</p>
+      <label class="field"><span>Prénom</span><input class="in" data-onom value="${esc(o.nom)}" placeholder="Votre prénom" maxlength="24" autocomplete="given-name"></label>`,
+    localisation: `${ic('wifi')}<h1>Reconnaître le Wi-Fi de la maison</h1>
+      <p class="lead">Android ne donne le nom du Wi-Fi qu'aux applis autorisées à utiliser la localisation. L'appli s'en sert pour savoir si vous êtes à la maison, et pour de futures fonctions.</p>
+      ${S.onbLoc ? '<div class="ok-line">✓ Localisation autorisée</div>' : '<button class="big-btn" data-oloc>Autoriser la localisation</button>'}`,
+    maison: `${ic('home')}<h1>À la maison</h1>
+      <p class="lead">Sur ce Wi-Fi, l'appli parle directement à Home Assistant, sans tunnel.</p>
+      <div class="field-row">${f('ssid', 'Wi-Fi de la maison', 'Nom du réseau Wi-Fi')}<button class="chip" data-owifi>Wi-Fi actuel</button></div>
+      ${f('local', 'Adresse de Home Assistant', 'http://192.168.1.10:8123', 'inputmode="url"')}`,
+    ha: `${ic('globe')}<h1>Se connecter à Home Assistant</h1>
+      <p class="lead">La page de connexion de votre Home Assistant s'ouvre. Entrez-y votre identifiant et votre mot de passe : l'appli ne les voit pas, elle reçoit seulement une autorisation.</p>
+      <div class="list"><div class="li"><div class="grow"><div class="t">Serveur</div><div class="s">${esc(host(c.local))}</div></div></div></div>
+      ${S.onbHa ? '<div class="ok-line">✓ Connecté à Home Assistant</div>' : '<button class="big-btn" data-oha>Ouvrir la page de connexion</button>'}`,
+    distance: `${ic('globe')}<h1>En dehors de la maison</h1>
+      <p class="lead">Ailleurs, l'appli passe par ZeroTier, dans l'appli seulement : pas de VPN à allumer sur le téléphone.</p>
+      <div class="list"><div class="li"><div class="grow"><div class="t">Accès par ZeroTier</div>
+        <div class="s">Facultatif, réglable plus tard</div></div>${sw(c.zt, 'data-ozt')}</div></div>
+      <div id="oztFields" style="${c.zt ? '' : 'display:none'};margin-top:14px">
+        ${f('ztNet', 'Identifiant du réseau ZeroTier', '16 caractères, ex. 8056c2e21c000001')}
+        ${f('ztHa', 'Adresse de Home Assistant dans ZeroTier', 'ex. 10.147.17.5')}
+        <div class="node"><div><span>Identifiant de cette appli</span><b>${c.nodeId}</b></div><button class="chip" data-copy="${c.nodeId}">Copier</button></div>
+        <p class="muted" style="margin-top:8px">Sur my.zerotier.com, ouvrez votre réseau, puis cochez cet identifiant dans « Members ».</p>
+      </div>`,
+    mosquee: `${ic('crescent')}<h1>Votre mosquée</h1>
+      <p class="lead">Les horaires de prière viennent uniquement de Mawaqit, pour la mosquée choisie.</p>
+      <label class="field"><span>Rechercher sur Mawaqit</span><input class="in" data-omosq value="${esc(o.mosquee)}" placeholder="Nom ou ville de la mosquée"></label>
+      <p class="muted">Dans la maquette, seuls les horaires de la Mosquée Sahaba - Créteil sont disponibles.</p>`,
+    notifs: `${ic('bell')}<h1>Notifications</h1>
+      <p class="lead">Rappels de prière, adhan et alertes de la maison arrivent dans cette appli. L'appli Companion n'est plus nécessaire.</p>
+      ${S.onbNotif ? '<div class="ok-line">✓ Notifications autorisées</div>' : '<button class="big-btn" data-onotif>Autoriser les notifications</button>'}`,
+    fin: `${ic('home')}<h1>Tout est prêt${o.nom ? ', ' + esc(o.nom) : ''}</h1>
+      <p class="lead">Vous pourrez modifier ces informations à tout moment dans les Réglages.</p>
+      <div class="list recap">
+        <div class="li"><div class="grow"><div class="t">Wi-Fi de la maison</div><div class="s">${esc(c.ssid)}</div></div></div>
+        <div class="li"><div class="grow"><div class="t">Home Assistant</div><div class="s">${esc(host(c.local))}</div></div></div>
+        <div class="li"><div class="grow"><div class="t">À distance</div><div class="s">${c.zt ? 'ZeroTier · réseau ' + esc(c.ztNet.slice(0, 4)) + '…' + esc(c.ztNet.slice(-4)) : 'Non configuré'}</div></div></div>
+        <div class="li"><div class="grow"><div class="t">Mosquée</div><div class="s">${esc(o.mosquee)}</div></div></div>
+      </div>`,
+  };
+  const facultatif = { localisation: 'Plus tard', notifs: 'Plus tard' }[k];
+  $('onb').innerHTML = `
+    <div class="dots">${ONB.slice(1).map((_, i) => `<i class="${i < S.onb ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="body" key="${k}">${etapes[k]}</div>
+    <div class="foot">
+      ${S.onb > 0 ? `<button class="icon-btn" data-oprev aria-label="Retour">${I.back(22)}</button>` : ''}
+      ${facultatif ? `<button class="skip" data-onext="skip">${facultatif}</button>` : ''}
+      <button class="done-btn" data-onext>${k === 'bienvenue' ? 'Commencer' : k === 'fin' ? 'Ouvrir l\'appli' : 'Continuer'}</button>
+    </div>`;
+}
+function onbErrors(keys) {
+  const c = S.cfgDraft, errs = keys.map(k => [k, CHECKS[k](c[k])]).filter(([, r]) => r !== true);
+  const m = Object.fromEntries(errs);
+  qsa('#onb [data-oerr]').forEach(e => { e.textContent = m[e.dataset.oerr] || ''; });
+  qsa('#onb [data-ocfg]').forEach(i => i.classList.toggle('bad', !!m[i.dataset.ocfg]));
+  return errs.length === 0;
+}
+function onbNext(skip) {
+  const k = ONB[S.onb], o = S.onbData;
+  if (k === 'prenom' && !o.nom.trim()) { $('onb').querySelector('[data-onom]').classList.add('bad'); return toast('Indiquez votre prénom'); }
+  if (k === 'maison' && !onbErrors(['ssid', 'local'])) return toast('Complétez les champs en rouge');
+  if (k === 'ha' && !S.onbHa) return toast('Connectez-vous d\'abord à Home Assistant');
+  if (k === 'distance' && S.cfgDraft.zt && !onbErrors(['ztNet', 'ztHa'])) return toast('Complétez les champs en rouge, ou désactivez ZeroTier');
+  if (k === 'mosquee' && !o.mosquee.trim()) return toast('Choisissez une mosquée');
+  if (k === 'fin') {
+    S.cfg = { ...S.cfgDraft }; saveCfg();
+    Object.assign(S.profil, { nom: o.nom.trim(), mosquee: o.mosquee.trim(), fait: true }); saveProfil();
+    $('onb').classList.add('hidden'); renderAll(); return;
+  }
+  S.onb++; onbRender();
+}
+$('onb').addEventListener('click', e => {
+  const q = s => e.target.closest(s); let el;
+  if ((el = q('[data-onext]'))) return onbNext(el.dataset.onext === 'skip');
+  if (q('[data-oprev]')) { S.onb--; return onbRender(); }
+  if (q('[data-oloc]')) { S.onbLoc = true; toast('Localisation autorisée (simulé)'); return onbRender(); }
+  if (q('[data-onotif]')) { S.onbNotif = true; toast('Notifications autorisées (simulé)'); return onbRender(); }
+  if (q('[data-oha]')) { S.onbHa = true; toast('Connexion réussie (simulé)'); return onbRender(); }
+  if (q('[data-owifi]')) { S.cfgDraft.ssid = 'MaBox-1234'; qs('#onb [data-ocfg="ssid"]').value = 'MaBox-1234'; return toast('Wi-Fi actuel détecté (exemple)'); }
+  if (q('[data-ozt]')) { const c = S.cfgDraft; c.zt = !c.zt; q('[data-ozt]').classList.toggle('on', c.zt); $('oztFields').style.display = c.zt ? '' : 'none'; return; }
+  if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
+});
+$('onb').addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('[data-ocfg]')) { S.cfgDraft[t.dataset.ocfg] = t.value.trim(); t.classList.remove('bad'); const er = qs(`#onb [data-oerr="${t.dataset.ocfg}"]`); if (er) er.textContent = ''; }
+  if (t.matches('[data-onom]')) { S.onbData.nom = t.value; t.classList.remove('bad'); }
+  if (t.matches('[data-omosq]')) S.onbData.mosquee = t.value;
+});
+$('onb').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input')) onbNext(); });
+
+function reglagesHTML() {
+  const cf = S.cfg;
+  const c = {
+    maison:    { ic: I.wifi(24),  t: 'Connexion locale',     s: localOk() ? `Wi-Fi ${cf.ssid} détecté` : 'Wi-Fi de la maison à configurer', path: localOk() ? `Téléphone → ${host(cf.local)} · 12 ms` : 'Adresse de Home Assistant à configurer' },
+    distance:  { ic: I.globe(24), t: 'Connexion à distance', s: 'Hors de la maison · tunnel ZeroTier de l\'appli', path: `Appli → ZeroTier → ${cf.ztHa} · 85 ms` },
+    connexion: { ic: I.globe(24), t: 'Connexion…',           s: 'Changement de réseau détecté', path: 'Recherche du meilleur chemin…' },
+  }[S.conn];
+  return `
+  <header class="top"><span class="page-title">Réglages</span>${connBadge()}</header>
+  <div class="conn-card">
+    <div class="head"><div class="ic">${c.ic}</div><div><div class="t">${c.t}</div><div class="s">${c.s}</div></div></div>
+    <div class="path">${c.path}</div>
+    <button class="big-btn" data-simconn style="margin-top:14px;height:44px;font-size:14px">${S.conn === 'maison' ? 'Simuler : je quitte la maison' : 'Simuler : je rentre à la maison'}</button>
+  </div>
+  <div class="row-title"><h2>Profil</h2></div>
+  <div class="list" style="margin-bottom:24px">
+    <div class="li click" data-sheet="nom"><span class="avatar" style="width:34px;height:34px;border-radius:11px;font-size:14px">${initiale()}</span><div class="grow"><div class="t">Prénom</div>
+      <div class="s">${esc(S.profil.nom) || 'Non renseigné'}</div></div><span class="chev">${I.chev(18)}</span></div>
+    <div class="li"><span>${I.crescent()}</span><div class="grow"><div class="t">Mosquée</div><div class="s">${esc(S.profil.mosquee)} · Mawaqit</div></div></div>
+  </div>
+  <div class="row-title"><h2>Connexion</h2></div>
+  <div class="list" style="margin-bottom:24px">
+    <div class="li click" data-sheet="acces"><span>${I.globe()}</span><div class="grow"><div class="t">Accès à distance</div>
+      <div class="s">${distOk() ? `ZeroTier · réseau ${cf.ztNet.slice(0, 4)}…${cf.ztNet.slice(-4)}` : cf.zt ? 'ZeroTier · à compléter' : 'Non configuré'}</div></div><span class="chev">${I.chev(18)}</span></div>
+  </div>
+  <div class="row-title"><h2>Apparence</h2></div>
+  <div class="seg" style="margin-bottom:24px">${[['clair', 'Clair'], ['sombre', 'Sombre'], ['auto', 'Automatique']].map(([k, t]) =>
+    `<button class="${S.theme === k ? 'on' : ''}" data-theme="${k}">${t}</button>`).join('')}</div>
+  <div class="row-title"><h2>Maison</h2></div>
+  <div class="list">
+    <div class="li"><div class="grow"><div class="t">Mode nuit</div><div class="s">22:30 → Fajr · lumière entrée éteinte</div></div>${sw(S.modeNuit, 'data-flag="modeNuit"')}</div>
+  </div>
+  <div class="row-title" style="margin-top:24px"><h2>Tester les notifications</h2></div>
+  <div class="list">
+    <button class="li click" data-notif="fajr"><span>${I.crescent()}</span><div class="grow"><div class="t">Rappel de prière</div><div class="s">Fajr dans ${S.rappelMin} min</div></div></button>
+    <button class="li click" data-notif="plaque"><span>${I.cooktop()}</span><div class="grow"><div class="t">Alerte appareil</div><div class="s">Plaque restée allumée</div></div></button>
+    <button class="li click" data-notif="iftar"><span>${I.bell()}</span><div class="grow"><div class="t">Ramadan</div><div class="s">Iftar à l'heure du Maghrib</div></div></button>
+  </div>
+  <button class="big-btn" data-onbrestart style="height:44px;font-size:14px;margin-top:26px">Refaire la configuration de départ</button>
+  <p class="muted" style="text-align:center;margin-top:18px">Maquette v0.3 · appareils simulés</p>`;
+}
+
+/* ================= Rendu général ================= */
+const TABS = [['home', 'Accueil', 'home'], ['prieres', 'Prières', 'crescent'], ['energie', 'Énergie', 'bolt'], ['reglages', 'Réglages', 'sliders']];
+function renderTab(id) {
+  const el = $('tab-' + id);
+  el.innerHTML = { home: homeHTML, prieres: prieresHTML, energie: energieHTML, reglages: reglagesHTML }[id]();
+  if (id === 'home') patchHome();
+  if (id === 'energie') { V.eKwh = weekTotals()[S.eDay]; devRows(); }
+}
+function showTab(id) {
+  S.tab = id;
+  renderTab(id);
+  for (const [t] of TABS) $('tab-' + t).classList.toggle('hidden', t !== id);
+  qsa('#tabbar .tab').forEach(b => b.classList.toggle('on', b.dataset.tab === id));
+  closeDetail();
+}
+function renderAll() {
+  for (const [t] of TABS) renderTab(t);
+  $('tabbar').innerHTML = TABS.map(([id, l, ic]) => `<button class="tab ${S.tab === id ? 'on' : ''}" data-tab="${id}">${I[ic](22)}${l}</button>`).join('');
+  $('sbIcons').innerHTML = (S.conn === 'maison' ? I.wifi(16) : I.signal(16)) + I.battery(20);
+}
+
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+function notify(kind) {
+  const h = horaires(), fajr = nextPrayer().name === 'Fajr' ? nextPrayer().time : horaires(new Date(Date.now() + 864e5))[0].time;
+  const n = {
+    fajr:   { t: `Fajr dans ${S.rappelMin} min`, b: `${S.profil.mosquee} · ${fajr}. Le réveil lumineux est en cours.`, a: ['Allumer le salon', 'OK'] },
+    plaque: { t: 'Plaque de cuisson allumée', b: 'L\'éclairage est allumé depuis 2 h.', a: ['Éteindre', 'Laisser'] },
+    iftar:  { t: 'C\'est l\'heure de l\'Iftar', b: `Maghrib · ${h[4].time}. Saha ftourkoum !`, a: ['OK'] },
+  }[kind];
+  const el = $('notif');
+  el.innerHTML = `<div class="nh"><span class="appi">${I.home(13)}</span>Baytii · maintenant</div>
+    <div class="nt">${n.t}</div><div class="nb">${n.b}</div>
+    <div class="na">${n.a.map((x, i) => `<button class="${i === 0 && n.a.length > 1 ? 'dark' : ''}" data-nact="${kind}:${i}">${x}</button>`).join('')}</div>`;
+  el.classList.add('show');
+  clearTimeout(notify.t); notify.t = setTimeout(() => el.classList.remove('show'), 7000);
+}
+
+function runScene(id) {
+  const d = S.d;
+  if (id === 'cinema') { Object.assign(d.tv, { on: true, playing: true }); d.salon.on = false; d.entree.on = false; Object.assign(d.led, { on: true, mode: 'ambi' }); }
+  if (id === 'detente') Object.assign(d.led, { on: true, mode: 'ambi' });
+  if (id === 'dodo') for (const x of Object.values(d)) x.on = false;
+  if (id === 'fajr') { Object.assign(d.salon, { on: true, bri: d.salon.fajr }); Object.assign(d.led, { on: true, mode: 'blanc', bri: d.led.fajr }); d.entree.on = true; }
+  S.scene = id === 'dodo' ? null : id;
+  patchHome();
+  toast(`Scène ${SCENES.find(s => s.id === id).name} activée`);
+}
+
+function simConn() {
+  const target = S.conn === 'maison' ? 'distance' : 'maison';
+  if (target === 'distance' && !distOk()) { toast('Configurez d\'abord l\'accès à distance'); return accesSheet(); }
+  S.conn = 'connexion'; renderAll();
+  setTimeout(() => { S.conn = target; renderAll(); toast(target === 'distance' ? 'Tunnel ZeroTier de l\'appli actif' : 'Retour en connexion locale'); }, 1400);
+}
+
+/* ================= Interactions ================= */
+$('sheetBg').addEventListener('click', closeSheet);
+$('phone').addEventListener('click', e => {
+  const q = s => e.target.closest(s);
+  let el;
+  if ((el = q('[data-toggle]'))) { e.stopPropagation(); return toggleDevice(el.dataset.toggle); }
+  if ((el = q('[data-preview]'))) { e.stopPropagation(); return preview(el.dataset.preview); }
+  if ((el = q('[data-open]'))) return openDetail(el.dataset.open);
+  if (q('[data-back]')) return closeDetail();
+  if ((el = q('[data-tab]'))) return showTab(el.dataset.tab);
+  if ((el = q('[data-room]'))) {
+    S.room = el.dataset.room;
+    qsa('#tab-home [data-room]').forEach(c => c.classList.toggle('on', c === el));
+    $('grid').innerHTML = gridHTML(); return;
+  }
+  if ((el = q('[data-scene]'))) return runScene(el.dataset.scene);
+  if ((el = q('[data-mode]'))) {
+    const d = S.d.led; d.mode = el.dataset.mode; d.on = true;
+    qsa('#ledModes button').forEach(b => b.classList.toggle('on', b === el));
+    $('swatches').style.display = d.mode === 'couleur' ? '' : 'none';
+    $('ledGlow').setAttribute('fill', ledFill(d));
+    return applyLight(500);
+  }
+  if ((el = q('[data-color]'))) return setLedColor(el.dataset.color, el);
+  if ((el = q('[data-preset]'))) return setBri(+el.dataset.preset, 600);
+  if (q('[data-play]')) { const tv = S.d.tv; if (!tv.on) tv.on = true; else tv.playing = !tv.playing; return patchTV(); }
+  if ((el = q('[data-app]'))) { Object.assign(S.d.tv, { app: el.dataset.app, on: true, playing: true }); return patchTV(); }
+  if ((el = q('[data-flag]'))) { const k = el.dataset.flag; S[k] = !S[k]; el.classList.toggle('on', S[k]); return; }
+  if ((el = q('[data-theme]'))) {
+    S.theme = el.dataset.theme; try { localStorage.setItem(THEME_KEY, S.theme); } catch { }
+    applyTheme(); qsa('[data-theme]').forEach(b => b.classList.toggle('on', b === el)); return;
+  }
+  if ((el = q('[data-sheet]'))) return { rappel: rappelSheet, adhan: adhanSheet, acces: accesSheet, nom: nomSheet }[el.dataset.sheet]();
+  if (q('[data-zt]')) {
+    const d = S.cfgDraft; d.zt = !d.zt;
+    q('[data-zt]').classList.toggle('on', d.zt);
+    $('ztFields').style.display = d.zt ? '' : 'none'; return;
+  }
+  if (q('[data-wifi]')) {
+    // Dans l'appli : nom du Wi-Fi lu par Android (autorisation de localisation). Ici : exemple.
+    S.cfgDraft.ssid = 'MaBox-1234'; qs('#sheet [data-cfg="ssid"]').value = 'MaBox-1234';
+    toast('Wi-Fi actuel détecté (exemple)'); return showErrors();
+  }
+  if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
+  if (q('[data-test]')) return testCfg();
+  if (q('[data-savenom]')) {
+    const v = $('nomIn').value.trim();
+    if (!v) { $('nomIn').classList.add('bad'); return toast('Indiquez votre prénom'); }
+    S.profil.nom = v; saveProfil(); closeSheet(); renderTab('home'); return toast('Prénom enregistré');
+  }
+  if (q('[data-onbrestart]')) return onbStart();
+  if (q('[data-savecfg]')) {
+    if (!showErrors()) return toast('Complétez les champs en rouge');
+    S.cfg = { ...S.cfgDraft }; saveCfg(); closeSheet(); return toast('Accès enregistré');
+  }
+  if ((el = q('[data-step]'))) return setRappel(S.rappelMin + +el.dataset.step);
+  if ((el = q('[data-rap]'))) return setRappel(+el.dataset.rap);
+  if ((el = q('[data-pick]'))) {
+    S.adhanId = el.dataset.pick; S.adhan = true;
+    qsa('#sheet [data-pick] .radio').forEach(r => r.classList.toggle('on', r.parentElement === el));
+    qs('#sheet [data-flag="adhan"]').classList.add('on'); return;
+  }
+  if (q('[data-file]')) return $('adhanFile').click();
+  if ((el = q('[data-pour]'))) { const p = el.dataset.pour; S.adhanPour[p] = !S.adhanPour[p]; el.classList.toggle('on', S.adhanPour[p]); return; }
+  if (q('[data-close]')) return closeSheet();
+  if ((el = q('[data-eday]'))) return selectDay(+el.dataset.eday);
+  if ((el = q('[data-gran]'))) {
+    S.eGran = el.dataset.gran;
+    qsa('#tab-energie [data-gran]').forEach(b => b.classList.toggle('on', b === el));
+    return devRows();
+  }
+  if (q('[data-simconn]')) return simConn();
+  if ((el = q('[data-notif]'))) return notify(el.dataset.notif);
+  if ((el = q('[data-nact]'))) {
+    $('notif').classList.remove('show');
+    const [k, i] = el.dataset.nact.split(':');
+    if (k === 'plaque' && i === '0') { S.d.plaque.on = false; patchHome(); toast('Plaque de cuisson éteinte'); }
+    if (k === 'fajr' && i === '0') { Object.assign(S.d.salon, { on: true, bri: S.d.salon.fajr }); patchHome(); toast('Lumière salon allumée'); }
+  }
+});
+function setLedColor(c, swatch) {
+  const d = S.d.led;
+  d.color = c; d.on = true;
+  qsa('#swatches .swatch').forEach(b => b.classList.toggle('on', b === swatch));
+  qs('#customSw span').style.background = swatch.id === 'customSw' ? c : '#fff';
+  $('ledGlow').setAttribute('fill', ledFill(d));
+  applyLight(400);
+}
+// Couleur personnalisée : la LED suit le sélecteur de couleur en direct.
+$('phone').addEventListener('input', e => {
+  if (e.target.matches('[data-custom]')) setLedColor(e.target.value, $('customSw'));
+  if (e.target.matches('[data-cfg]')) {
+    S.cfgDraft[e.target.dataset.cfg] = e.target.value.trim();
+    e.target.classList.remove('bad');
+    qs(`#sheet [data-err="${e.target.dataset.cfg}"]`).textContent = '';
+  }
+});
+$('phone').addEventListener('change', e => {
+  const t = e.target.closest('[data-time]');
+  if (t && S.detail) S.d[S.detail][t.dataset.time] = t.value;
+});
+
+// Glisser : arc de luminosité, curseur d'intensité, cadran de volume.
+// Un simple appui anime la valeur ; un glissement la suit directement.
+let drag = null;
+$('phone').addEventListener('pointerdown', e => {
+  // Sur l'arc, la valeur suit la hauteur du doigt ; ailleurs dans la zone, elle suit le glissement.
+  const swipe = !e.target.closest('[data-arc]') && e.target.closest('[data-swipe]');
+  if (swipe) {
+    const d = S.d[S.detail];
+    drag = { type: 'swipe', el: swipe, y0: e.clientY, dy: 0, v0: d.on ? d.bri ?? 100 : 0 };
+    drag.v = drag.v0;
+    swipe.setPointerCapture(e.pointerId);
+    return;
+  }
+  const arc = e.target.closest('[data-arc]'), hs = e.target.closest('[data-hs]'), dial = e.target.closest('[data-dial]');
+  const el = arc || hs || dial;
+  if (!el) return;
+  drag = { type: arc ? 'arc' : hs ? 'hs' : 'dial', el };
+  el.setPointerCapture(e.pointerId);
+  moveDrag(e, 450);
+});
+function moveDrag(e, ms = 0) {
+  if (!drag) return;
+  if (drag.type === 'swipe' && !S.d[S.detail]) { drag = null; return; }   // fiche fermée pendant le geste
+  if (drag.type === 'swipe') {
+    const d = S.d[S.detail];
+    drag.dy = e.clientY - drag.y0;
+    if (d.type === 'switch') {
+      // Tout ou rien : le mot suit le doigt et s'efface ; le bouton de l'arc suit aussi.
+      const dy = clamp(drag.dy, -70, 70), b = $('arcVal');
+      b.style.transform = `translateY(${dy * .5}px)`;
+      b.style.opacity = 1 - Math.abs(dy) / 110;
+      animTo('bri', clamp((d.on ? 100 : 0) + dy / pxPerPct(), 0, 100), 0, paintArc);
+    } else {
+      // Variation : vers le haut la luminosité monte, vers le bas elle baisse ; sous 1 % la lumière s'éteint.
+      drag.v = clamp(drag.v0 + drag.dy / pxPerPct(), 0, 100);
+      const on = drag.v >= 1;
+      animTo('bri', Math.max(drag.v, 1), 0, paintArc);
+      animTo('glow', on ? drag.v : 0, 0, paintGlow);
+      $('arcVal').textContent = on ? `${Math.round(drag.v)} %` : 'Off';
+      $('arcSub').textContent = on ? 'Luminosité' : 'Éteinte';
+      $('arcZone').classList.toggle('off', !on);
+    }
+    return;
+  }
+  if (drag.type === 'arc' && S.d[S.detail].type === 'switch') {
+    // Tout ou rien : le bouton suit le doigt, puis se cale en haut (On) ou en bas (Off) au lâcher.
+    drag.v = arcValue(drag.el, e);
+    if (!ms) animTo('bri', drag.v, 0, paintArc);
+  }
+  else if (drag.type === 'arc') setBri(arcValue(drag.el, e), ms);
+  else if (drag.type === 'hs') {
+    const b = drag.el.getBoundingClientRect();
+    setFajr(Math.round(clamp((e.clientX - b.left) / b.width * 100, 0, 100)), ms);
+  } else {
+    const v = dialValue(drag.el, e);
+    S.d.tv.vol = v; animTo('vol', v, ms, paintVol);
+  }
+}
+document.addEventListener('pointermove', e => moveDrag(e));
+document.addEventListener('pointerup', () => {
+  if (drag?.type === 'swipe') {
+    // Un simple appui inverse l'état. Tout ou rien : vers le haut On, vers le bas Off.
+    // Variation : la valeur glissée est calée sur le palier de l'appareil, ou éteinte sous 1 %.
+    const d = S.d[S.detail], dy = drag.dy;
+    if (Math.abs(dy) < 6) d.on = !d.on;
+    else if (d.type === 'switch') { if (dy >= 30) d.on = true; else if (dy <= -30) d.on = false; }
+    else if (drag.v < 1) d.on = false;
+    else { d.on = true; d.bri = snap(d, drag.v); }
+    S.scene = null;
+    $('arcVal').style.transition = 'transform .35s var(--ease), opacity .35s';
+    applyLight(450);
+    setTimeout(() => $('arcVal') && ($('arcVal').style.transition = ''), 400);
+  }
+  const d = drag && S.d[S.detail];
+  if (drag?.type === 'arc' && d.type === 'switch') {
+    d.on = drag.v >= 50; S.scene = null;
+    applyLight(450);
+  }
+  else if (drag?.type === 'arc' && d.step) setBri(snap(d, d.bri), 300);
+  else if (drag?.type === 'hs' && d.step) setFajr(snap(d, d.fajr), 300);
+  drag = null;
+});
+
+/* Mise à l'échelle du téléphone selon la taille de la fenêtre (cadre de 412 × 866 avec la bordure). */
+function fitPhone() {
+  const side = innerWidth > 760 ? 300 + 56 : 0;
+  const s = Math.min((innerHeight - 48) / 866, (innerWidth - 48 - side) / 412, 1.3);
+  $('phoneWrap').style.setProperty('--s', Math.max(s, .45).toFixed(3));
+}
+addEventListener('resize', fitPhone);
+
+function tick() {
+  const n = new Date();
+  $('clock').textContent = `${n.getHours()}:${String(n.getMinutes()).padStart(2, '0')}`;
+  const np = nextPrayer();
+  if ($('hpName')) { $('hpName').textContent = `${np.name} ${np.time}`; $('hpIn').textContent = `dans ${np.in}`; }
+  if (S.tab === 'prieres' && !$('sheet').classList.contains('show')) renderTab('prieres');
+}
+setInterval(tick, 30000);
+S.cfg = loadCfg(); saveCfg();
+// Thème : clair, sombre ou automatique (suit le réglage du téléphone). Gardé sur le téléphone.
+const THEME_KEY = 'baytii.theme', darkQuery = matchMedia('(prefers-color-scheme: dark)');
+try { S.theme = localStorage.getItem(THEME_KEY) || 'auto'; } catch { S.theme = 'auto'; }
+function applyTheme() { $('phone').classList.toggle('dark', S.theme === 'sombre' || (S.theme === 'auto' && darkQuery.matches)); }
+darkQuery.addEventListener?.('change', applyTheme);
+applyTheme();
+if (window.Capacitor) document.body.classList.add('native');
+S.profil = loadProfil();
+fitPhone(); renderAll(); tick();
+if (!S.profil.fait) onbStart();
+</script>
+</body>
+</html>

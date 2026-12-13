@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baytii — une appli Home Assistant sur mesure</title>
+<meta name="description" content="Application Android pour piloter Home Assistant : lumières, prières Mawaqit, énergie, connexion automatique à la maison ou à distance.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#F5F0EC;--card:#FCFAF8;--ink:#10232A;--ink2:#3D4D55;--muted:#8F8684;--line:#E6DCD5;--sand:#D3C3B9;--caramel:#B58863;--slate:#3D4D55}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{overflow-x:hidden;font-family:'Outfit',system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 28px}
+nav{display:flex;align-items:center;justify-content:space-between;height:76px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:500;font-size:19px;text-decoration:none}
+.brand i{width:34px;height:34px;border-radius:11px;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+nav .links{display:flex;gap:26px;font-size:15px;color:var(--ink2)}
+nav .links a{text-decoration:none}
+nav .links a:hover{color:var(--ink)}
+
+.hero{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;padding:40px 0 80px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--caramel);font-weight:500;letter-spacing:.3px;text-transform:uppercase}
+.eyebrow::before{content:"";width:22px;height:1.5px;background:var(--caramel)}
+h1{font-size:clamp(40px,5.4vw,64px);font-weight:500;letter-spacing:-1.6px;line-height:1.02;margin:18px 0 20px}
+h1 em{font-style:normal;color:var(--caramel)}
+.lead{font-size:18px;font-weight:300;line-height:1.55;color:var(--ink2);max-width:480px}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+.btn{display:inline-flex;align-items:center;gap:10px;height:52px;padding:0 24px;border-radius:99px;font-size:15px;font-weight:500;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.btn.primary{background:var(--ink);color:var(--bg)}
+.btn.primary:hover{transform:translateY(-2px);box-shadow:0 12px 30px rgba(16,35,42,.25)}
+.btn.ghost{border:1px solid var(--line);background:var(--card)}
+.btn.ghost:hover{border-color:var(--sand)}
+.note{font-size:13px;color:var(--muted);margin-top:14px}
+
+.device{position:relative;justify-self:center;width:340px;height:720px}
+.device::before{content:"";position:absolute;inset:-60px -80px;background:radial-gradient(closest-side,rgba(181,136,99,.28),transparent);z-index:0}
+.device iframe{position:relative;z-index:1;width:100%;height:100%;border:0;border-radius:46px;background:var(--card);
+  box-shadow:0 40px 90px rgba(16,35,42,.22),0 0 0 9px #10232A,0 0 0 10px #2a3d44}
+
+section{padding:90px 0}
+.sec-title{font-size:clamp(30px,3.6vw,42px);font-weight:500;letter-spacing:-.8px;max-width:620px;line-height:1.1}
+.sec-lead{font-size:17px;font-weight:300;color:var(--ink2);max-width:560px;margin-top:14px;line-height:1.55}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px}
+.feat{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:26px}
+.feat .ic{width:48px;height:48px;border-radius:15px;background:var(--bg);display:grid;place-items:center;color:var(--caramel);margin-bottom:20px}
+.feat h3{font-size:19px;font-weight:500;margin-bottom:8px}
+.feat p{font-size:15px;font-weight:300;color:var(--ink2);line-height:1.5}
+
+.dark{background:var(--ink);color:#ECE3DC;border-radius:40px;margin:0 16px}
+.dark .sec-lead{color:#D3C3B9}
+.flow{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px}
+.step{border:1px solid #223841;border-radius:26px;padding:26px;background:#1A3039}
+.step b{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--caramel);color:var(--ink);font-weight:600;margin-bottom:18px}
+.step h3{font-size:18px;font-weight:500;margin-bottom:8px}
+.step p{font-size:15px;font-weight:300;color:#A79E9C;line-height:1.5}
+
+.dl{display:grid;grid-template-columns:1fr auto;gap:30px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:34px;padding:44px}
+.dl ol{margin:22px 0 0 20px;color:var(--ink2);font-weight:300;line-height:1.8}
+.dl .apk{display:flex;flex-direction:column;align-items:center;gap:12px}
+.dl .apk small{color:var(--muted);font-size:13px}
+footer{padding:40px 0 60px;color:var(--muted);font-size:14px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+@media (max-width:900px){
+  .hero{grid-template-columns:1fr;text-align:left}
+  .device{width:300px;height:640px}
+  .grid,.flow{grid-template-columns:1fr}
+  .dl{grid-template-columns:1fr}
+  nav .links{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <nav>
+    <a class="brand" href="#"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></i>Baytii</a>
+    <div class="links"><a href="#fonctions">Fonctions</a><a href="#connexion">Connexion</a><a href="#telecharger">Télécharger</a></div>
+  </nav>
+
+  <header class="hero">
+    <div>
+      <span class="eyebrow">Pour Home Assistant · Android</span>
+      <h1>Votre maison,<br>à <em>votre</em> image.</h1>
+      <p class="lead">Une appli sur mesure pour piloter Home Assistant : lumières, horaires de prière, consommation d'énergie. Elle se connecte toute seule, chez vous comme ailleurs.</p>
+      <div class="cta">
+        <a class="btn primary" href="#telecharger">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          Télécharger l'APK</a>
+        <a class="btn ghost" href="maquette/" target="_blank" rel="noopener">Ouvrir la maquette en grand</a>
+      </div>
+      <p class="note">La maquette est interactive : essayez-la.</p>
+    </div>
+    <div class="device"><iframe src="maquette/?embed" title="Maquette interactive de l'appli" loading="lazy"></iframe></div>
+  </header>
+</div>
+
+<section id="fonctions">
+  <div class="wrap">
+    <h2 class="sec-title">Tout ce qui compte, rien de plus.</h2>
+    <p class="sec-lead">Une interface calme et lisible, pensée pour un usage quotidien plutôt que pour tout configurer.</p>
+    <div class="grid">
+      <div class="feat"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg></div>
+        <h3>Lumières</h3><p>Un arc pour régler la luminosité du bout du doigt, des préréglages, une programmation, et la couleur libre pour les LED.</p></div>
+      <div class="feat"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></div>
+        <h3>Prières</h3><p>Horaires issus de Mawaqit pour votre mosquée, rappel avant chaque prière et adhan au choix, y compris votre propre fichier audio.</p></div>
+      <div class="feat"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
+        <h3>Énergie</h3><p>La consommation du jour et des 7 derniers jours, appareil par appareil, à l'heure, au jour, à la semaine ou au mois.</p></div>
+      <div class="feat"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4"/></svg></div>
+        <h3>Notifications</h3><p>Rappels de prière, alertes de la maison et Ramadan, directement dans l'appli, avec des actions rapides.</p></div>
+      <div class="feat"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg></div>
+        <h3>Clair ou sombre</h3><p>Deux thèmes sur la même palette, ou le choix automatique qui suit le réglage du téléphone.</p></div>
+      <div class="feat"><div class="ic"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+        <h3>Vos données restent chez vous</h3><p>Aucune adresse ni identifiant dans le code. Tout se règle dans l'appli au premier lancement et reste sur le téléphone.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="connexion" class="dark">
+  <div class="wrap">
+    <h2 class="sec-title">Elle sait où vous êtes. Et se connecte toute seule.</h2>
+    <p class="sec-lead">Plus besoin d'allumer et d'éteindre un VPN : l'appli choisit le bon chemin à chaque ouverture.</p>
+    <div class="flow">
+      <div class="step"><b>1</b><h3>Elle lit le Wi-Fi</h3><p>À l'ouverture ou quand le réseau change, l'appli regarde le nom du Wi-Fi.</p></div>
+      <div class="step"><b>2</b><h3>À la maison : en direct</h3><p>Sur le Wi-Fi de la maison, elle parle directement à Home Assistant, sans détour ni latence.</p></div>
+      <div class="step"><b>3</b><h3>Dehors : ZeroTier intégré</h3><p>Ailleurs, elle passe par un tunnel ZeroTier propre à l'appli, sans VPN sur tout le téléphone. Gratuit.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="telecharger">
+  <div class="wrap">
+    <div class="dl">
+      <div>
+        <h2 class="sec-title">Télécharger</h2>
+        <p class="sec-lead">Version Android, installable directement depuis le fichier APK.</p>
+        <ol>
+          <li>Téléchargez le fichier APK sur votre téléphone.</li>
+          <li>Ouvrez-le, puis autorisez l'installation depuis cette source si Android le demande.</li>
+          <li>Au premier lancement, renseignez votre prénom, votre Wi-Fi, l'adresse de Home Assistant et, si vous voulez, ZeroTier.</li>
+        </ol>
+      </div>
+      <div class="apk">
+        <a class="btn primary" href="https://github.com/AMINE-RPA/baytii/releases/latest/download/baytii.apk">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>
+          baytii.apk</a>
+        <small>Android 8 ou plus récent</small>
+        <a href="https://github.com/AMINE-RPA/baytii/releases" style="font-size:13px;color:var(--ink2)">Toutes les versions</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap"><footer><span>Baytii · projet personnel pour Home Assistant</span><span>Horaires de prière : mawaqit.net</span></footer></div>
+</body>
+</html>

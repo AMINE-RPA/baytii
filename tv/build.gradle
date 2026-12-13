@@ -9,8 +9,8 @@ android {
         applicationId 'fr.baytii.tv'
         minSdk 24
         targetSdk 35
-        versionCode 5
-        versionName '0.7.4'
+        versionCode 6
+        versionName '0.7.5'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

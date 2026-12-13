@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  @font-face { font-family:'Montserrat'; src:url('montserrat.ttf') format('truetype'); font-weight:100 900; font-display:swap; }
   /* Thème clair, dans l'esprit de la toute première maquette de Baytii */
   :root {
     --bg:#F7F4F1; --card:#FFFFFF; --ink:#10232A; --ink2:#3D4D55; --muted:#8F8684; --line:#E9E1DB;
@@ -13,7 +12,7 @@
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:transparent; overflow:hidden; }
-  body { font-family:'Montserrat', 'Roboto', system-ui, sans-serif; color:var(--ink); padding:18px 18px 18px 6px; }
+  body { font-family:'Roboto', sans-serif; color:var(--ink); padding:18px 18px 18px 6px; }
 
   /* Panneau flottant : détaché des bords de l'écran, coins arrondis */
   #panneau { height:100%; background:var(--bg); border-radius:30px; overflow:hidden; display:flex; flex-direction:column;
@@ -43,10 +42,9 @@
 
   /* Cartes rectangulaires */
   .f { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 13px;
-       display:flex; flex-direction:column; justify-content:space-between; gap:10px; min-height:84px;
+       display:flex; flex-direction:column; justify-content:space-between; gap:6px; height:112px; overflow:hidden;
        transition:background .22s var(--ease), color .22s var(--ease), border-color .22s var(--ease),
                   transform .14s var(--ease); }
-  .f.large { flex-direction:row; align-items:center; min-height:66px; gap:12px; }
   .f.on { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
   .f.sel { transform:translateY(-2px) scale(1.04); box-shadow:0 0 0 3px var(--amber); border-color:transparent; z-index:2; }
   .f .ico { transition:background .22s var(--ease), transform .14s var(--ease); }
@@ -68,7 +66,10 @@
   .nom { font-size:13.5px; font-weight:500; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .etat { font-size:11px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
   .f.on .etat { color:#AEB8BB; }
-  .barre { height:5px; border-radius:3px; background:var(--soft); margin-top:7px; overflow:hidden; }
+  .desc { font-size:10.5px; color:var(--muted); line-height:1.3; margin-top:2px; white-space:normal;
+          display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .bas { min-width:0; }
+  .barre { height:5px; border-radius:3px; background:var(--soft); margin-top:6px; overflow:hidden; }
   .f.on .barre { background:var(--ink-soft); }
   .barre i { display:block; height:100%; background:var(--amber); border-radius:3px; transition:width .12s linear; }
   .pct { font-size:17px; font-weight:400; font-variant-numeric:tabular-nums; flex:none; }
@@ -153,6 +154,8 @@ function nomDe(s) {
 function nomConso(s) {
   return nomDe(s).replace(/\s*\((estimée|estime|mesurée)\)\s*/i, "").replace(/^puissance\s+/i, "").replace(/\s+puissance$/i, "").trim();
 }
+/* « 69.5 » → « 69,5 W », comme dans Home Assistant */
+function watts(v) { const n = parseFloat(v); return isNaN(n) ? "–" : n.toLocaleString("fr-FR", { maximumFractionDigits:1 }) + " W"; }
 function hhmm(d) { return d.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); }
 function horloge() { document.getElementById("heure").textContent = hhmm(new Date()); }
 
@@ -175,7 +178,7 @@ function bandeau(etats) {
   }
   if (prochaine) cases.push(`<div class="ambre"><b>${hhmm(prochaine.d)}</b><span>${prochaine.nom}</span></div>`);
   const total = etats.find(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W" && /total/i.test(s.entity_id));
-  if (total) { const est = /estim/i.test(total.entity_id); cases.push(`<div><b>${est ? "≈ " : ""}${Math.round(parseFloat(total.state))} W</b><span>${est ? "Estimé" : "Maintenant"}</span></div>`); }
+  if (total) cases.push(`<div><b>${watts(total.state)}</b><span>Total maison</span></div>`); // valeur telle que calculée par Home Assistant
   const el = document.getElementById("bandeau");
   el.style.gridTemplateColumns = `repeat(${Math.max(1, cases.length)}, 1fr)`;
   el.innerHTML = cases.join("");
@@ -207,8 +210,9 @@ function trier(etats) {
 function svg(nom) { return `<span class="ico"><svg viewBox="0 0 24 24">${ICONES[nom]}</svg></span>`; }
 
 function carteScene(s) {
+  const d = (descriptions && descriptions[s.entity_id]) || "Lancer";
   return `<div class="f" data-id="${esc(s.entity_id)}"><div class="haut">${svg("scene")}</div>
-    <div><div class="nom">${esc(nomDe(s))}</div><div class="etat">Lancer</div></div></div>`;
+    <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="desc">${esc(d)}</div></div></div>`;
 }
 function carteLumiere(s) {
   const on = s.state === "on";
@@ -216,15 +220,56 @@ function carteLumiere(s) {
   const pct = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
   const droite = on ? (s.attributes.brightness != null ? `${pct}<small style="font-size:11px"> %</small>` : "") : "";
   const barre = varie ? `<div class="barre"><i style="width:${pct}%"></i></div>` : "";
-  return `<div class="f large${on ? " on" : ""}" data-id="${esc(s.entity_id)}">${svg("light")}
-    <div class="corps"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Allumée" : "Éteinte"}</div>${barre}</div>
-    <span class="pct">${droite}</span></div>`;
+  return `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><div class="haut">${svg("light")}<span class="pct">${droite}</span></div>
+    <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Allumée" : "Éteinte"}</div>${barre}</div></div>`;
 }
 function carteInter(s) {
   const on = s.state === "on";
   const ico = s.entity_id.startsWith("switch.") ? "switch" : "mode";
   return `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><div class="haut">${svg(ico)}<span class="inter"><i></i></span></div>
-    <div><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Activé" : "Désactivé"}</div></div></div>`;
+    <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Activé" : "Désactivé"}</div></div></div>`;
+}
+
+/* « Sur quoi agit cette scène ? » : lu une seule fois dans les automatisations déclenchées par le bouton */
+let descriptions = null;
+async function chargerDescriptions(etats) {
+  if (descriptions) return;
+  descriptions = {};
+  const noms = Object.fromEntries(etats.map(s => [s.entity_id, nomDe(s)]));
+  for (const s of etats)
+    if (s.entity_id.startsWith("scene.") && Array.isArray(s.attributes.entity_id))
+      descriptions[s.entity_id] = "Règle " + s.attributes.entity_id.map(i => noms[i]).filter(Boolean).join(", ");
+  const VERBES = { turn_on:"Allume", turn_off:"Éteint", toggle:"Bascule", media_pause:"Met en pause", media_play:"Lance" };
+  for (const a of etats.filter(s => s.entity_id.startsWith("automation.") && s.attributes.id)) {
+    const c = await api("GET", "/api/config/automation/config/" + encodeURIComponent(a.attributes.id));
+    if (!c) continue;
+    const boutons = JSON.stringify(c.triggers || c.trigger || []).match(/(input_button|script)\.[a-z0-9_]+/g);
+    if (!boutons) continue;
+    const groupes = {};
+    const parcourir = o => {
+      if (Array.isArray(o)) return o.forEach(parcourir);
+      if (!o || typeof o !== "object") return;
+      const svc = o.action || o.service;
+      if (typeof svc === "string" && svc.includes(".")) {
+        const [dom, act] = svc.split(".");
+        if (dom === "rest_command" && /govee|snapshot|dreamview/.test(act)) groupes["LED en mode TV"] = groupes["LED en mode TV"] || [];
+        else if (VERBES[act]) {
+          const t = o.target || {}, d = o.data || {};
+          [].concat(t.entity_id || [], o.entity_id || [], d.entity_id || [])
+            .filter(i => noms[i] && !/^(input_|automation\.|counter\.|scene\.)/.test(i))
+            .forEach(i => { const g = groupes[VERBES[act]] = groupes[VERBES[act]] || []; if (!g.includes(noms[i])) g.push(noms[i]); });
+        }
+      }
+      Object.values(o).forEach(parcourir);
+    };
+    parcourir(c.actions || c.action || []);
+    const texte = Object.entries(groupes).map(([v, l]) => l.length ? v + " " + l.join(", ") : v).join(" · ");
+    if (texte) boutons.forEach(b => { descriptions[b] = texte; });
+  }
+  document.querySelectorAll(".f[data-id]").forEach(el => {
+    const d = descriptions[el.dataset.id], z = el.querySelector(".desc");
+    if (d && z) z.textContent = d;
+  });
 }
 
 let signature = "";
@@ -240,11 +285,11 @@ function rendre(etats) {
   if (lumieres.length) {
     const allumees = lumieres.filter(s => s.state === "on").length;
     html += `<h2>Lumières <small>${allumees ? allumees + " allumée" + (allumees > 1 ? "s" : "") : "toutes éteintes"}</small></h2>
-      <div style="display:flex;flex-direction:column;gap:9px">${lumieres.map(carteLumiere).join("")}</div>`;
+      <div class="grille">${lumieres.map(carteLumiere).join("")}</div>`;
   }
   if (autres.length) html += `<h2>Modes</h2><div class="grille">${autres.map(carteInter).join("")}</div>`;
-  if (conso.length) html += `<h2>Consommation <small>≈ estimée</small></h2><div class="conso">${conso.map(s =>
-    `<div><span>${esc(nomConso(s))}</span><span>${/estim/i.test(s.entity_id) ? "≈ " : ""}${Math.round(parseFloat(s.state))} W</span></div>`).join("")}</div>`;
+  if (conso.length) html += `<h2>Consommation</h2><div class="conso">${conso.map(s =>
+    `<div><span>${esc(nomConso(s))}</span><span>${watts(s.state)}</span></div>`).join("")}</div>`;
   document.getElementById("defile").innerHTML = html;
   elements = [...document.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:el.dataset.id.split(".")[0], el }));
   const retrouve = elements.findIndex(e => e.id === ancien);
@@ -282,7 +327,7 @@ function mettreAJour(etats, lumieres, conso) {
   const petit = document.querySelector("h2 small");
   if (petit) petit.textContent = allumees ? allumees + " allumée" + (allumees > 1 ? "s" : "") : "toutes éteintes";
   const boite = document.querySelector(".conso");
-  if (boite) boite.innerHTML = conso.map(s => `<div><span>${esc(nomConso(s))}</span><span>${/estim/i.test(s.entity_id) ? "≈ " : ""}${Math.round(parseFloat(s.state))} W</span></div>`).join("");
+  if (boite) boite.innerHTML = conso.map(s => `<div><span>${esc(nomConso(s))}</span><span>${watts(s.state)}</span></div>`).join("");
 }
 
 function selectionner(i) {
@@ -323,6 +368,7 @@ async function charger(force) {
   enCours = true;
   const etats = await api("GET", "/api/states");
   enCours = false;
+  if (etats && !descriptions) setTimeout(() => chargerDescriptions(etats), 300);
   if (etats) rendre(etats);
   else document.getElementById("defile").innerHTML = `<div id="msg">Impossible de joindre Home Assistant.<br>Vérifie la connexion dans l'appli Baytii TV.</div>`;
 }

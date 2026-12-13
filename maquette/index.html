@@ -1201,7 +1201,22 @@ async function testCfg() {
   t.className = 'test'; t.textContent = 'Test en cours…';
   const d = S.cfgDraft, r = await haTest(d.local, d.token);
   t.className = 'test ' + (r.ok ? 'ok' : 'ko');
-  t.innerHTML = r.texte + (d.zt ? '<br><span class="muted">ZeroTier : pas encore actif dans cette version.</span>' : '');
+  t.innerHTML = r.texte;
+  if (!d.zt) return;
+  // Test réel du chemin ZeroTier : tunnel de l'appli → Home Assistant.
+  if (!natifDispo()) { t.innerHTML += '<br><span class="muted">ZeroTier : testable dans l\'appli Android seulement.</span>'; return; }
+  t.innerHTML += '<br><span class="muted" id="ztTest">ZeroTier : connexion au réseau…</span>';
+  const ok = await ztPret(30000, d), zl = $('ztTest');
+  if (!zl) return;
+  if (!ok) {
+    zl.textContent = 'ZeroTier : ' + (ZT_TEXTE[ZT.etat] || ZT.etat) + (ZT.etat === 'erreur' && ZT.erreur ? ' (' + ZT.erreur + ')' : '')
+      + (ZT.etat === 'refuse' || ZT.etat === 'connexion' ? ' · identifiant ' + (ZT.noeud || '?') + ' à cocher (Auth) sur my.zerotier.com' : '');
+    t.className = 'test ko'; return;
+  }
+  const z = await haTest('http://127.0.0.1:' + ZT.port, d.token, 15000);
+  zl.textContent = z.ok ? `ZeroTier : OK · Home Assistant joignable par ${ZT.ip} → ${ztCible(d).host}`
+    : `ZeroTier connecté (${ZT.ip}) mais ${ztCible(d).host} ne répond pas : vérifiez l'adresse du Raspberry dans ZeroTier`;
+  t.className = 'test ' + (z.ok || r.ok ? 'ok' : 'ko');
 }
 
 /* ---------- Profil (prénom, mosquée) ---------- */
@@ -1398,7 +1413,7 @@ function reglagesHTML() {
     <button class="li click" data-notif="iftar"><span>${I.bell()}</span><div class="grow"><div class="t">Ramadan</div><div class="s">Iftar à l'heure du Maghrib</div></div></button>
   </div>
   <button class="big-btn" data-onbrestart style="height:44px;font-size:14px;margin-top:26px">Refaire la configuration de départ</button>
-  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.6 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
+  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.6.1 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
 }
 
 /* ================= Fonctions du téléphone (appli Android) =================
@@ -1462,14 +1477,14 @@ async function planifierPrieres() {
 const ZT = { etat: 'arret', noeud: '', ip: '', port: 0 };
 const ZT_TEXTE = { arret: 'Arrêté', demarrage: 'Démarrage…', en_ligne: 'En ligne', connexion: 'Connexion au réseau…', refuse: 'En attente d\'autorisation sur my.zerotier.com',
   introuvable: 'Réseau introuvable : vérifiez l\'identifiant', hors_ligne: 'Pas d\'Internet', pret: 'Connecté', erreur: 'Erreur', web: 'Disponible dans l\'appli Android' };
-function ztCible() {
-  const [h, p] = String(S.cfg.ztHa || '').split(':');
-  let port = +p; if (!port) { try { port = +new URL(S.cfg.local).port || 8123; } catch { port = 8123; } }
+function ztCible(c = S.cfg) {
+  const [h, p] = String(c.ztHa || '').split(':');
+  let port = +p; if (!port) { try { port = +new URL(c.local).port || 8123; } catch { port = 8123; } }
   return { host: h, port };
 }
-async function ztStatut(avecReseau) {
-  if (!natifDispo()) { ZT.etat = 'web'; return ZT; }
-  const c = S.cfg, { host, port } = ztCible();
+async function ztStatut(avecReseau, c = S.cfg) {
+  if (!natifDispo()) { ZT.etat = 'web'; patchZt(); return ZT; }
+  const { host, port } = ztCible(c);
   try {
     const r = await natif('BaytiiZeroTier', 'start', avecReseau && c.zt && /^[0-9a-f]{16}$/i.test(c.ztNet) ? { network: c.ztNet, host, port } : {});
     Object.assign(ZT, { etat: r.etat, noeud: r.noeud || '', ip: r.ip || '', port: r.port || 0, erreur: r.erreur || '' });
@@ -1478,10 +1493,10 @@ async function ztStatut(avecReseau) {
   return ZT;
 }
 // Attend que le tunnel soit prêt (la première fois, le téléphone doit être autorisé sur my.zerotier.com).
-async function ztPret(maxMs = 45000) {
+async function ztPret(maxMs = 45000, c = S.cfg) {
   const t0 = Date.now();
   while (Date.now() - t0 < maxMs) {
-    await ztStatut(true);
+    await ztStatut(true, c);
     if (ZT.etat === 'pret' && ZT.port) return true;
     if (ZT.etat === 'erreur' || ZT.etat === 'web') return false;
     await new Promise(r => setTimeout(r, 1000));
@@ -1522,11 +1537,11 @@ function haOpen(url, token, ms = 2500) {
     };
   });
 }
-async function haTest(url, token) {
+async function haTest(url, token, ms = 4000) {
   if (!token) return { ok: false, texte: 'Ajoutez le jeton pour tester la connexion.' };
   const t0 = performance.now();
   try {
-    const { ws, version } = await haOpen(url, token, 4000);
+    const { ws, version } = await haOpen(url, token, ms);
     ws.close();
     return { ok: true, texte: `✓ Home Assistant ${esc(version)} répond sur ${esc(host(url))} · ${Math.round(performance.now() - t0)} ms` };
   } catch (e) {

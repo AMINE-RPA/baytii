@@ -42,7 +42,7 @@
 
   /* Cartes rectangulaires */
   .f { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 13px;
-       display:flex; flex-direction:column; justify-content:space-between; gap:6px; height:112px; overflow:hidden;
+       display:flex; flex-direction:column; justify-content:space-between; gap:4px; height:124px; overflow:hidden;
        transition:background .22s var(--ease), color .22s var(--ease), border-color .22s var(--ease),
                   transform .14s var(--ease); }
   .f.on { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
@@ -67,8 +67,11 @@
   .etat { font-size:11px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
   .f.on .etat { color:#AEB8BB; }
   .desc { font-size:10.5px; color:var(--muted); line-height:1.3; margin-top:2px; white-space:normal;
-          display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+          display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .bas { min-width:0; }
+  .lignes { display:flex; flex-direction:column; gap:9px; }
+  .f.ligne { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; height:78px; }
+  .f.ligne .bas { flex:1; }
   .barre { height:5px; border-radius:3px; background:var(--soft); margin-top:6px; overflow:hidden; }
   .f.on .barre { background:var(--ink-soft); }
   .barre i { display:block; height:100%; background:var(--amber); border-radius:3px; transition:width .12s linear; }
@@ -220,14 +223,48 @@ function carteLumiere(s) {
   const pct = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
   const droite = on ? (s.attributes.brightness != null ? `${pct}<small style="font-size:11px"> %</small>` : "") : "";
   const barre = varie ? `<div class="barre"><i style="width:${pct}%"></i></div>` : "";
-  return `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><div class="haut">${svg("light")}<span class="pct">${droite}</span></div>
-    <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Allumée" : "Éteinte"}</div>${barre}</div></div>`;
+  return `<div class="f ligne${on ? " on" : ""}" data-id="${esc(s.entity_id)}">${svg("light")}
+    <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Allumée" : "Éteinte"}</div>${barre}</div>
+    <span class="pct">${droite}</span></div>`;
 }
 function carteInter(s) {
   const on = s.state === "on";
   const ico = s.entity_id.startsWith("switch.") ? "switch" : "mode";
   return `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><div class="haut">${svg(ico)}<span class="inter"><i></i></span></div>
     <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Activé" : "Désactivé"}</div></div></div>`;
+}
+
+/* Transforme la liste des actions en une phrase simple :
+   « Éteint toutes les lumières et la télé », « Allume la LED télé en mode TV »… */
+function article(id, noms) {
+  let n = noms[id].toLowerCase().replace(/\bled\b/g, "LED").replace(/\btv\b/g, "TV");
+  if (id.startsWith("media_player.")) return /t[ée]l[ée]|tv/i.test(n) ? "la télé" : "le " + n;
+  if (/^(lumi|led|lampe|guirlande|veilleuse|applique)/i.test(n)) return "la " + n;
+  if (/^(plafonnier|spot|ruban|bandeau|lustre)/i.test(n)) return "le " + n;
+  return n;
+}
+function liste(mots) { return mots.length < 2 ? mots.join("") : mots.slice(0, -1).join(", ") + " et " + mots[mots.length - 1]; }
+function phrase(g, modeTV, noms, lumieresMaison) {
+  const parties = [];
+  const eteint = g.turn_off;
+  if (eteint.length) {
+    const lum = eteint.filter(i => i.startsWith("light."));
+    const autres = eteint.filter(i => !i.startsWith("light."));
+    const toutes = lumieresMaison.length > 1 && lumieresMaison.every(i => lum.includes(i));
+    if (toutes && autres.length) parties.push("éteint tous les appareils et toutes les lumières");
+    else parties.push("éteint " + liste([...(toutes ? ["toutes les lumières"] : lum.map(i => article(i, noms))), ...autres.map(i => article(i, noms))]));
+  }
+  if (g.turn_on.length) {
+    const mots = g.turn_on.map(i => article(i, noms) + (modeTV && /led/i.test(noms[i]) ? " en mode TV" : ""));
+    parties.push("allume " + liste(mots));
+    if (modeTV && !g.turn_on.some(i => /led/i.test(noms[i]))) parties.push("passe la LED en mode TV");
+  } else if (modeTV) parties.push("passe la LED en mode TV");
+  if (g.toggle.length) parties.push("bascule " + liste(g.toggle.map(i => article(i, noms))));
+  if (g.media_pause.length) parties.push("met la télé en pause");
+  if (g.media_play.length) parties.push("relance la lecture");
+  if (!parties.length) return "";
+  const t = parties.join(", ");
+  return t.charAt(0).toUpperCase() + t.slice(1) + ".";
 }
 
 /* « Sur quoi agit cette scène ? » : lu une seule fois dans les automatisations déclenchées par le bouton */
@@ -239,31 +276,32 @@ async function chargerDescriptions(etats) {
   for (const s of etats)
     if (s.entity_id.startsWith("scene.") && Array.isArray(s.attributes.entity_id))
       descriptions[s.entity_id] = "Règle " + s.attributes.entity_id.map(i => noms[i]).filter(Boolean).join(", ");
-  const VERBES = { turn_on:"Allume", turn_off:"Éteint", toggle:"Bascule", media_pause:"Met en pause", media_play:"Lance" };
+  const lumieresMaison = etats.filter(s => s.entity_id.startsWith("light.") && !masque(s.entity_id)).map(s => s.entity_id);
   for (const a of etats.filter(s => s.entity_id.startsWith("automation.") && s.attributes.id)) {
     const c = await api("GET", "/api/config/automation/config/" + encodeURIComponent(a.attributes.id));
     if (!c) continue;
     const boutons = JSON.stringify(c.triggers || c.trigger || []).match(/(input_button|script)\.[a-z0-9_]+/g);
     if (!boutons) continue;
-    const groupes = {};
+    const g = { turn_on:[], turn_off:[], toggle:[], media_pause:[], media_play:[] };
+    let modeTV = false;
     const parcourir = o => {
       if (Array.isArray(o)) return o.forEach(parcourir);
       if (!o || typeof o !== "object") return;
       const svc = o.action || o.service;
       if (typeof svc === "string" && svc.includes(".")) {
         const [dom, act] = svc.split(".");
-        if (dom === "rest_command" && /govee|snapshot|dreamview/.test(act)) groupes["LED en mode TV"] = groupes["LED en mode TV"] || [];
-        else if (VERBES[act]) {
+        if (dom === "rest_command" && /govee|snapshot|dreamview/.test(act)) modeTV = true;
+        else if (g[act]) {
           const t = o.target || {}, d = o.data || {};
           [].concat(t.entity_id || [], o.entity_id || [], d.entity_id || [])
             .filter(i => noms[i] && !/^(input_|automation\.|counter\.|scene\.)/.test(i))
-            .forEach(i => { const g = groupes[VERBES[act]] = groupes[VERBES[act]] || []; if (!g.includes(noms[i])) g.push(noms[i]); });
+            .forEach(i => { if (!g[act].includes(i)) g[act].push(i); });
         }
       }
       Object.values(o).forEach(parcourir);
     };
     parcourir(c.actions || c.action || []);
-    const texte = Object.entries(groupes).map(([v, l]) => l.length ? v + " " + l.join(", ") : v).join(" · ");
+    const texte = phrase(g, modeTV, noms, lumieresMaison);
     if (texte) boutons.forEach(b => { descriptions[b] = texte; });
   }
   document.querySelectorAll(".f[data-id]").forEach(el => {
@@ -285,7 +323,7 @@ function rendre(etats) {
   if (lumieres.length) {
     const allumees = lumieres.filter(s => s.state === "on").length;
     html += `<h2>Lumières <small>${allumees ? allumees + " allumée" + (allumees > 1 ? "s" : "") : "toutes éteintes"}</small></h2>
-      <div class="grille">${lumieres.map(carteLumiere).join("")}</div>`;
+      <div class="lignes">${lumieres.map(carteLumiere).join("")}</div>`;
   }
   if (autres.length) html += `<h2>Modes</h2><div class="grille">${autres.map(carteInter).join("")}</div>`;
   if (conso.length) html += `<h2>Consommation</h2><div class="conso">${conso.map(s =>

@@ -1139,7 +1139,6 @@ function loadCfg() {
   try { c = JSON.parse(localStorage.getItem(CFG_KEY)); } catch { }
   c = { ...CFG_VIDE, ...(c || {}) };
   // Identifiant ZeroTier propre à l'appli (dans la vraie appli, il est créé par libzt au premier lancement).
-  if (!c.nodeId) c.nodeId = Array.from({ length: 10 }, () => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
   return c;
 }
 function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(S.cfg)); } catch { } }
@@ -1159,6 +1158,7 @@ const localOk = () => CHECKS.ssid(S.cfg.ssid) === true && CHECKS.local(S.cfg.loc
 const distOk = () => S.cfg.zt && cfgErrors().length === 0;
 
 function accesSheet() {
+  if (S.cfg.zt) setTimeout(() => ztStatut(false), 50);
   const c = S.cfg, f = (k, lbl, ph, extra = '') => `
     <label class="field"><span>${lbl}</span>
       <input class="in" data-cfg="${k}" value="${c[k]}" placeholder="${ph}" autocomplete="off" spellcheck="false" ${extra}>
@@ -1174,13 +1174,13 @@ function accesSheet() {
     <p class="muted" style="margin:-4px 0 6px">${AIDE_JETON}</p>
     <h3>En dehors de la maison</h3>
     <div class="list"><div class="li"><div class="grow"><div class="t">Accès par ZeroTier</div>
-      <div class="s">Pas encore actif dans cette version : réglages gardés pour plus tard</div></div>${sw(c.zt, 'data-zt')}</div></div>
+      <div class="s">Intégré à l'appli, sans VPN · <span data-ztetat>${ZT_TEXTE[ZT.etat] || ZT.etat}</span></div></div>${sw(c.zt, 'data-zt')}</div></div>
     <div id="ztFields" style="${c.zt ? '' : 'display:none'}">
       ${f('ztNet', 'Identifiant du réseau ZeroTier', '16 caractères, ex. 8056c2e21c000001')}
       ${f('ztHa', 'Adresse de Home Assistant dans ZeroTier', 'ex. 10.147.17.5')}
       <div class="node">
-        <div><span>Identifiant de cette appli</span><b>${c.nodeId}</b></div>
-        <button class="chip" data-copy="${c.nodeId}">Copier</button>
+        <div><span>Identifiant de cette appli</span><b data-ztnoeud>${ZT.noeud || '…'}</b></div>
+        <button class="chip" data-copy-zt data-copy="${ZT.noeud}">Copier</button>
       </div>
       <p class="muted" style="margin-top:8px">Sur my.zerotier.com, ouvrez votre réseau, puis cochez cet identifiant dans « Members » pour l'autoriser.</p>
     </div>
@@ -1256,13 +1256,13 @@ function onbRender() {
       <div class="test" id="onbTest">${S.onbHa ? '<span style="color:var(--ok)">✓ Connecté à Home Assistant</span>' : ''}</div>
       <button class="big-btn" data-oha style="height:46px;font-size:14px">Vérifier la connexion</button>`,
     distance: `${ic('globe')}<h1>En dehors de la maison</h1>
-      <p class="lead">Ailleurs, l'appli passera par ZeroTier, dans l'appli seulement : pas de VPN à allumer sur le téléphone. Cette partie arrive dans une prochaine version : vos réglages sont gardés en attendant.</p>
+      <p class="lead">Ailleurs, l'appli passera par ZeroTier, dans l'appli seulement : pas de VPN à allumer sur le téléphone. Pensez à autoriser l'identifiant de l'appli dans « Members » sur my.zerotier.com.</p>
       <div class="list"><div class="li"><div class="grow"><div class="t">Accès par ZeroTier</div>
         <div class="s">Facultatif, réglable plus tard</div></div>${sw(c.zt, 'data-ozt')}</div></div>
       <div id="oztFields" style="${c.zt ? '' : 'display:none'};margin-top:14px">
         ${f('ztNet', 'Identifiant du réseau ZeroTier', '16 caractères, ex. 8056c2e21c000001')}
         ${f('ztHa', 'Adresse de Home Assistant dans ZeroTier', 'ex. 10.147.17.5')}
-        <div class="node"><div><span>Identifiant de cette appli</span><b>${c.nodeId}</b></div><button class="chip" data-copy="${c.nodeId}">Copier</button></div>
+        <div class="node"><div><span>Identifiant de cette appli</span><b data-ztnoeud>${ZT.noeud || '…'}</b></div><button class="chip" data-copy-zt data-copy="${ZT.noeud}">Copier</button></div>
         <p class="muted" style="margin-top:8px">Sur my.zerotier.com, ouvrez votre réseau, puis cochez cet identifiant dans « Members ».</p>
       </div>`,
     mosquee: `${ic('crescent')}<h1>Votre mosquée</h1>
@@ -1338,8 +1338,11 @@ $('onb').addEventListener('click', e => {
     S.cfgDraft.ssid = v; qs('#onb [data-ocfg="ssid"]').value = v;
     toast(natifDispo() ? 'Wi-Fi actuel : ' + v : 'Wi-Fi actuel détecté (exemple)');
   })();
-  if (q('[data-ozt]')) { const c = S.cfgDraft; c.zt = !c.zt; q('[data-ozt]').classList.toggle('on', c.zt); $('oztFields').style.display = c.zt ? '' : 'none'; return; }
-  if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
+  if (q('[data-ozt]')) { const c = S.cfgDraft; c.zt = !c.zt; q('[data-ozt]').classList.toggle('on', c.zt); $('oztFields').style.display = c.zt ? '' : 'none'; if (c.zt) ztStatut(false); return; }
+  if ((el = q('[data-copy]'))) {
+    if (!el.dataset.copy) return toast(natifDispo() ? 'Identifiant en cours de création…' : 'Identifiant disponible dans l\'appli Android');
+    navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié');
+  }
 });
 $('onb').addEventListener('input', e => {
   const t = e.target;
@@ -1354,11 +1357,11 @@ function reglagesHTML() {
   const c = {
     demo:        { ic: I.home(24),  t: 'Mode démo', s: 'Appareils simulés', path: 'Ajoutez le jeton Home Assistant dans « Accès » pour piloter votre maison' },
     dehors:      { ic: I.globe(24), t: 'Hors de la maison', s: `Wi-Fi ${esc(HA.wifi || '')} · pas celui de la maison`,
-                   path: 'L\'accès à distance (ZeroTier dans l\'appli) arrive dans une prochaine version' },
+                   path: cf.zt ? 'ZeroTier : ' + (ZT_TEXTE[ZT.etat] || ZT.etat) : 'Activez ZeroTier dans « Accès » pour piloter la maison à distance' },
     injoignable: { ic: I.globe(24), t: 'Home Assistant injoignable', s: HA.err === 'jeton' ? 'Jeton refusé : vérifiez-le dans « Accès »' : `Pas de réponse de ${host(cf.local)}`,
-                   path: 'Hors de la maison ? L\'accès à distance (ZeroTier) arrive dans une prochaine version' },
+                   path: cf.zt ? 'ZeroTier : ' + (ZT_TEXTE[ZT.etat] || ZT.etat) : 'Hors de la maison ? Activez ZeroTier dans « Accès »' },
     maison:    { ic: I.wifi(24),  t: 'Connexion locale',     s: HA.ok ? `${HA.wifi ? 'Wi-Fi ' + esc(HA.wifi) + ' · ' : ''}Home Assistant ${HA.version}` : 'Wi-Fi de la maison à configurer', path: localOk() ? `Téléphone → ${host(cf.local)} · ${HA.ping ?? '–'} ms` : 'Adresse de Home Assistant à configurer' },
-    distance:  { ic: I.globe(24), t: 'Connexion à distance', s: 'Hors de la maison · tunnel ZeroTier de l\'appli', path: `Appli → ZeroTier → ${cf.ztHa} · 85 ms` },
+    distance:  { ic: I.globe(24), t: 'Connexion à distance', s: `Hors de la maison · ZeroTier ${esc(ZT.ip)}`, path: `Appli → ZeroTier → ${esc(cf.ztHa)} · ${HA.ping ?? '–'} ms` },
     connexion: { ic: I.globe(24), t: 'Connexion…',           s: 'Changement de réseau détecté', path: 'Recherche du meilleur chemin…' },
   }[S.conn];
   return `
@@ -1395,7 +1398,7 @@ function reglagesHTML() {
     <button class="li click" data-notif="iftar"><span>${I.bell()}</span><div class="grow"><div class="t">Ramadan</div><div class="s">Iftar à l'heure du Maghrib</div></div></button>
   </div>
   <button class="big-btn" data-onbrestart style="height:44px;font-size:14px;margin-top:26px">Refaire la configuration de départ</button>
-  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.5 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
+  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.6 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
 }
 
 /* ================= Fonctions du téléphone (appli Android) =================
@@ -1452,6 +1455,43 @@ async function planifierPrieres() {
       if (liste.length) await natif('LocalNotifications', 'schedule', { notifications: liste });
     } catch (e) { console.warn('notifications', e); }
   }, 500);
+}
+
+/* ================= ZeroTier intégré (libzt) =================
+   Le module natif rejoint le réseau ZeroTier et ouvre un relais local 127.0.0.1:port vers Home Assistant. */
+const ZT = { etat: 'arret', noeud: '', ip: '', port: 0 };
+const ZT_TEXTE = { arret: 'Arrêté', demarrage: 'Démarrage…', en_ligne: 'En ligne', connexion: 'Connexion au réseau…', refuse: 'En attente d\'autorisation sur my.zerotier.com',
+  introuvable: 'Réseau introuvable : vérifiez l\'identifiant', hors_ligne: 'Pas d\'Internet', pret: 'Connecté', erreur: 'Erreur', web: 'Disponible dans l\'appli Android' };
+function ztCible() {
+  const [h, p] = String(S.cfg.ztHa || '').split(':');
+  let port = +p; if (!port) { try { port = +new URL(S.cfg.local).port || 8123; } catch { port = 8123; } }
+  return { host: h, port };
+}
+async function ztStatut(avecReseau) {
+  if (!natifDispo()) { ZT.etat = 'web'; return ZT; }
+  const c = S.cfg, { host, port } = ztCible();
+  try {
+    const r = await natif('BaytiiZeroTier', 'start', avecReseau && c.zt && /^[0-9a-f]{16}$/i.test(c.ztNet) ? { network: c.ztNet, host, port } : {});
+    Object.assign(ZT, { etat: r.etat, noeud: r.noeud || '', ip: r.ip || '', port: r.port || 0, erreur: r.erreur || '' });
+  } catch (e) { ZT.etat = 'erreur'; ZT.erreur = String(e); }
+  patchZt();
+  return ZT;
+}
+// Attend que le tunnel soit prêt (la première fois, le téléphone doit être autorisé sur my.zerotier.com).
+async function ztPret(maxMs = 45000) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < maxMs) {
+    await ztStatut(true);
+    if (ZT.etat === 'pret' && ZT.port) return true;
+    if (ZT.etat === 'erreur' || ZT.etat === 'web') return false;
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  return false;
+}
+function patchZt() {
+  qsa('[data-ztnoeud]').forEach(el => { el.textContent = ZT.noeud || '…'; });
+  qsa('[data-copy-zt]').forEach(el => { el.dataset.copy = ZT.noeud; });
+  qsa('[data-ztetat]').forEach(el => { el.textContent = (ZT_TEXTE[ZT.etat] || ZT.etat) + (ZT.ip ? ' · ' + ZT.ip : ''); });
 }
 
 /* ================= Home Assistant (connexion réelle) =================
@@ -1514,16 +1554,29 @@ async function haConnect() {
   try { HA.ws?.close(); } catch { }
   S.conn = 'connexion'; renderAll();
   HA.wifi = await wifiActuel();
-  if (HA.wifi && c.ssid && HA.wifi !== c.ssid) {
-    // Autre Wi-Fi que celui de la maison : inutile d'attendre la réponse locale.
-    HA.ok = false; HA.err = 'dehors'; S.conn = 'dehors'; renderAll();
-    HA.retry = setTimeout(haConnect, 30000); return;
-  }
-  const t0 = performance.now();
-  try {
+  // Autre Wi-Fi que celui de la maison : inutile d'attendre la réponse locale.
+  const dehors = !!(HA.wifi && c.ssid && HA.wifi !== c.ssid);
+  const distance = c.zt && natifDispo() && CHECKS.ztNet(c.ztNet) === true && CHECKS.ztHa(c.ztHa) === true;
+  let ouvert = null, mode = 'maison';
+  if (!dehors) {
+    const t0 = performance.now();
     // 1,5 s : au-delà, on considère que la maison n'est pas joignable en local.
-    const { ws, version } = await haOpen(c.local, c.token, 1500);
-    HA.ping = Math.round(performance.now() - t0); HA.version = version; HA.ws = ws;
+    try { ouvert = await haOpen(c.local, c.token, 1500); HA.ping = Math.round(performance.now() - t0); }
+    catch (e) { if (e === 'jeton' || !distance) { HA.ok = false; HA.err = e; S.conn = 'injoignable'; renderAll(); HA.retry = setTimeout(haConnect, 15000); return; } }
+  }
+  if (!ouvert && distance) {
+    S.conn = 'connexion'; renderAll();
+    try {
+      if (!await ztPret()) throw 'zerotier';
+      const t0 = performance.now();
+      ouvert = await haOpen('http://127.0.0.1:' + ZT.port, c.token, 15000);
+      HA.ping = Math.round(performance.now() - t0); mode = 'distance';
+    } catch (e) { HA.ok = false; HA.err = e; S.conn = dehors ? 'dehors' : 'injoignable'; renderAll(); HA.retry = setTimeout(haConnect, 15000); return; }
+  }
+  if (!ouvert) { HA.ok = false; HA.err = 'dehors'; S.conn = 'dehors'; renderAll(); HA.retry = setTimeout(haConnect, 30000); return; }
+  try {
+    const { ws, version } = ouvert;
+    HA.version = version; HA.ws = ws; HA.mode = mode;
     ws.onmessage = ev => haMessage(JSON.parse(ev.data));
     ws.onclose = () => { if (HA.ws !== ws) return; HA.ok = false; S.conn = 'connexion'; renderAll(); HA.retry = setTimeout(haConnect, 3000); };
     const etats = await haCall({ type: 'get_states' });
@@ -1536,7 +1589,7 @@ async function haConnect() {
       || Object.values(HA.states).find(estTemp)?.entity_id || null;
     saveCfg();
     await haCall({ type: 'subscribe_events', event_type: 'state_changed' });
-    HA.ok = true; HA.err = null; S.conn = 'maison';
+    HA.ok = true; HA.err = null; S.conn = mode;
     Object.keys(S.d).forEach(id => haPull(id));
     haEnergie(); planifierPrieres();
   } catch (e) {
@@ -1757,7 +1810,7 @@ $('phone').addEventListener('click', e => {
   if (q('[data-zt]')) {
     const d = S.cfgDraft; d.zt = !d.zt;
     q('[data-zt]').classList.toggle('on', d.zt);
-    $('ztFields').style.display = d.zt ? '' : 'none'; return;
+    $('ztFields').style.display = d.zt ? '' : 'none'; if (d.zt) ztStatut(false); return;
   }
   if (q('[data-wifi]')) {
     // Nom du Wi-Fi lu par Android (autorisation de localisation). Dans le navigateur : exemple.
@@ -1769,7 +1822,10 @@ $('phone').addEventListener('click', e => {
       toast(natifDispo() ? 'Wi-Fi actuel : ' + v : 'Wi-Fi actuel détecté (exemple)'); showErrors();
     })();
   }
-  if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
+  if ((el = q('[data-copy]'))) {
+    if (!el.dataset.copy) return toast(natifDispo() ? 'Identifiant en cours de création…' : 'Identifiant disponible dans l\'appli Android');
+    navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié');
+  }
   if (q('[data-test]')) return testCfg();
   if (q('[data-savenom]')) {
     const v = $('nomIn').value.trim();

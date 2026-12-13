@@ -9,8 +9,43 @@ on:
   workflow_dispatch:
 permissions:
   contents: write
+env:
+  LIBZT_VERSION: 1.8.10
 jobs:
+  # ZeroTier (libzt, licence BSL 1.1, usage personnel non commercial) compilé pour Android, gardé en cache.
+  libzt:
+    runs-on: ubuntu-latest
+    steps:
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          path: libzt-android
+          key: libzt-${{ env.LIBZT_VERSION }}-android-v1
+      - name: Compiler libzt
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          git clone -q --depth 1 --branch $LIBZT_VERSION --recurse-submodules --shallow-submodules https://github.com/zerotier/libzt.git src
+          rm -rf src/ext/ZeroTierOne/ext/miniupnpc/VERSION
+          NDK=$ANDROID_NDK_LATEST_HOME
+          for ABI in arm64-v8a armeabi-v7a; do
+            cmake -S src -B build-$ABI -G Ninja -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_TOOLCHAIN_FILE=$NDK/build/cmake/android.toolchain.cmake \
+              -DANDROID_ABI=$ABI -DANDROID_PLATFORM=android-26 -DANDROID_STL=c++_static \
+              -DZTS_ENABLE_JAVA=ON \
+              -DJAVA_INCLUDE_PATH=$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include \
+              -DCMAKE_POLICY_VERSION_MINIMUM=3.5
+            cmake --build build-$ABI -j 4 --target zt-shared || cmake --build build-$ABI -j 4
+            mkdir -p libzt-android/jniLibs/$ABI
+            find build-$ABI -name "libzt.so" -exec cp {} libzt-android/jniLibs/$ABI/ ;
+          done
+          mkdir -p libzt-android/java && cp src/src/bindings/java/*.java libzt-android/java/
+          find libzt-android -type f | xargs ls -la
+          test -f libzt-android/jniLibs/arm64-v8a/libzt.so
+      - uses: actions/upload-artifact@v4
+        with: { name: libzt-android, path: libzt-android }
+
   apk:
+    needs: libzt
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -31,6 +66,15 @@ jobs:
           # Réseau local (Android 17+) : nécessaire pour parler à Home Assistant sur le Wi-Fi
           sed -i 's|</manifest>|    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />\n</manifest>|' android/app/src/main/AndroidManifest.xml
           npx cap sync android
+      - uses: actions/download-artifact@v4
+        with: { name: libzt-android, path: libzt-android }
+      - name: Ajouter ZeroTier (libzt) et le module natif de Baytii
+        run: |
+          A=app/android/app/src/main
+          mkdir -p $A/jniLibs $A/java/com/zerotier/sockets $A/java/fr/baytii/app
+          cp -r libzt-android/jniLibs/* $A/jniLibs/
+          cp libzt-android/java/*.java $A/java/com/zerotier/sockets/
+          cp app/natif/*.java $A/java/fr/baytii/app/
       - name: Compiler
         working-directory: app/android
         run: ./gradlew assembleDebug --no-daemon
@@ -44,5 +88,5 @@ jobs:
           files: baytii.apk
           name: Baytii ${{ github.ref_name }}
           body: |
-            Interface Baytii connectée à Home Assistant en local (jeton d'accès) : appareils, scènes, météo, énergie. Rappels de prière et adhan en notifications. Reconnaît le Wi-Fi de la maison. Accès à distance ZeroTier pas encore actif.
+            Interface Baytii connectée à Home Assistant en local (jeton d'accès) : appareils, scènes, météo, énergie. Rappels de prière et adhan en notifications. Reconnaît le Wi-Fi de la maison. Accès à distance : ZeroTier intégré à l'appli (sans VPN).
             Installation : téléchargez baytii.apk sur le téléphone, ouvrez-le et autorisez l'installation si Android le demande.

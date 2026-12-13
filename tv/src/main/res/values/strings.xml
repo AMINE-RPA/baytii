@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nom">Baytii TV</string>
+    <string name="description_service">Ouvre le panneau Baytii (Home Assistant) quand on appuie sur la touche choisie de la télécommande (touche rouge par défaut). Baytii TV ne lit pas le contenu de l\'écran : il écoute uniquement cette touche.</string>
+</resources>

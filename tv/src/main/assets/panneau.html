@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --fond:#10232A; --ardoise:#3D4D55; --gris:#A79E9C; --beige:#D3C3B9; --caramel:#B58863; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:transparent; overflow:hidden; }
+  body { font-family:system-ui, sans-serif; color:var(--beige); }
+  #panneau { height:100%; background:rgba(16,35,42,.96); border-left:2px solid var(--ardoise);
+             box-shadow:-12px 0 40px rgba(0,0,0,.45); display:flex; flex-direction:column; }
+  header { padding:18px 20px 12px; border-bottom:1px solid var(--ardoise); }
+  .ligne1 { display:flex; align-items:baseline; justify-content:space-between; }
+  .marque { font-size:20px; font-weight:700; color:var(--caramel); letter-spacing:.3px; }
+  #heure { font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
+  .infos { margin-top:6px; font-size:13px; color:var(--gris); display:flex; gap:12px; flex-wrap:wrap; }
+  .infos b { color:var(--beige); font-weight:600; }
+  #liste { flex:1; overflow:hidden; padding:6px 12px 20px; position:relative; }
+  #defile { transition:transform .18s ease; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.2px; color:var(--caramel); margin:16px 8px 6px; }
+  .f { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; margin:3px 0;
+       border:2px solid transparent; transition:background .12s, border-color .12s, transform .12s; }
+  .f.sel { background:var(--ardoise); border-color:var(--caramel); transform:scale(1.02); }
+  .ico { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(61,77,85,.7); flex:none; }
+  .ico svg { width:18px; height:18px; stroke:var(--beige); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .on .ico { background:var(--caramel); }
+  .on .ico svg { stroke:var(--fond); }
+  .nom { flex:1; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .val { font-size:13px; color:var(--gris); font-variant-numeric:tabular-nums; }
+  .on .val { color:var(--beige); }
+  .barre { height:4px; border-radius:2px; background:rgba(167,158,156,.25); margin-top:5px; overflow:hidden; }
+  .barre i { display:block; height:100%; background:var(--caramel); }
+  .info { padding:6px 12px; display:flex; justify-content:space-between; font-size:14px; }
+  .info span:last-child { color:var(--gris); font-variant-numeric:tabular-nums; }
+  footer { padding:10px 20px; font-size:11px; color:var(--gris); border-top:1px solid var(--ardoise); }
+  #msg { padding:30px 22px; font-size:15px; line-height:1.5; }
+  .flash { animation:flash .5s; }
+  @keyframes flash { 50% { background:var(--caramel); } }
+</style>
+</head>
+<body>
+<div id="panneau">
+  <header>
+    <div class="ligne1"><span class="marque">Baytii</span><span id="heure">--:--</span></div>
+    <div class="infos" id="infos"></div>
+  </header>
+  <div id="liste"><div id="defile"></div></div>
+  <footer>▲▼ choisir · OK activer · ◀▶ intensité · Retour fermer</footer>
+</div>
+<script>
+"use strict";
+const B = window.Baytii;
+const ICONES = {
+  scene: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
+  light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  switch: '<rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="2"/>',
+  mode: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+};
+const METEO = { "clear-night":"Nuit claire", cloudy:"Nuageux", exceptional:"Exceptionnel", fog:"Brouillard", hail:"Grêle",
+  lightning:"Orage", "lightning-rainy":"Orage et pluie", partlycloudy:"Éclaircies", pouring:"Averses", rainy:"Pluie",
+  snowy:"Neige", "snowy-rainy":"Neige fondue", sunny:"Ensoleillé", windy:"Venteux", "windy-variant":"Venteux" };
+const PRIERES = [["fajr","Fajr"],["dhuhr","Dhuhr"],["dhohr","Dhuhr"],["asr","Asr"],["maghrib","Maghrib"],["isha","Isha"]];
+
+let config = { pret:false, masquer:"" };
+let elements = [];   // éléments sélectionnables : { id, domaine, el }
+let index = 0;
+let minuterie = null, inactivite = null;
+
+let numero = 0;
+const attentes = {};
+window.reponse = (n, texte) => {
+  const res = attentes[n]; delete attentes[n];
+  if (!res) return;
+  let r; try { r = JSON.parse(texte); } catch (e) { r = { statut:0 }; }
+  if (r.statut >= 200 && r.statut < 300) { try { res(JSON.parse(r.corps)); } catch (e) { res(null); } }
+  else res(null);
+};
+function api(methode, chemin, corps) {
+  return new Promise(res => { const n = ++numero; attentes[n] = res; B.appelAsync(n, methode, chemin, corps ? JSON.stringify(corps) : "{}"); });
+}
+
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
+function nomDe(s) { return (s.attributes.friendly_name || s.entity_id).replace(/\s+/g, " ").trim(); }
+function hhmm(d) { return d.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); }
+
+function horloge() { document.getElementById("heure").textContent = hhmm(new Date()); }
+
+function entete(etats) {
+  const parts = [];
+  const meteo = etats.find(s => s.entity_id.startsWith("weather."));
+  if (meteo) {
+    const t = meteo.attributes.temperature;
+    parts.push(`<span><b>${t != null ? Math.round(t) + "°" : ""}</b> ${esc(METEO[meteo.state] || meteo.state)}</span>`);
+  }
+  const maintenant = Date.now();
+  let prochaine = null;
+  for (const s of etats) {
+    if (!s.entity_id.startsWith("sensor.")) continue;
+    const p = PRIERES.find(([cle]) => s.entity_id.includes(cle));
+    if (!p) continue;
+    const d = new Date(s.state);
+    if (isNaN(d) || d.getTime() < maintenant) continue;
+    if (!prochaine || d < prochaine.d) prochaine = { nom:p[1], d };
+  }
+  if (prochaine) parts.push(`<span>${prochaine.nom} <b>${hhmm(prochaine.d)}</b></span>`);
+  const total = etats.find(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W" && /total/i.test(s.entity_id));
+  if (total) parts.push(`<span>⚡ <b>${Math.round(parseFloat(total.state))} W</b></span>`);
+  document.getElementById("infos").innerHTML = parts.join("");
+}
+
+function masque(id) {
+  const liste = (config.masquer || "").split(",").map(x => x.trim()).filter(Boolean);
+  return liste.some(m => m.endsWith("*") ? id.startsWith(m.slice(0, -1)) : m === id);
+}
+
+function trier(etats) {
+  const ok = s => !masque(s.entity_id) && s.state !== "unavailable" && !s.attributes.hidden;
+  const par = d => etats.filter(s => s.entity_id.startsWith(d + ".") && ok(s));
+  const lumieres = par("light");
+  const nomsLumieres = new Set(lumieres.map(s => nomDe(s).toLowerCase()));
+  const sections = [
+    ["Scènes", [...par("input_button"), ...par("scene"), ...par("script")], "scene"],
+    ["Lumières", lumieres, "light"],
+    ["Interrupteurs", par("switch").filter(s => ![...nomsLumieres].some(n => nomDe(s).toLowerCase().includes(n) || n.includes(nomDe(s).toLowerCase()))), "switch"],
+    ["Modes", par("input_boolean"), "mode"]
+  ];
+  const conso = etats.filter(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W"
+    && !masque(s.entity_id) && !/total/i.test(s.entity_id) && parseFloat(s.state) > 0)
+    .sort((a, b) => parseFloat(b.state) - parseFloat(a.state)).slice(0, 5);
+  return { sections, conso };
+}
+
+function rendre(etats) {
+  entete(etats);
+  const ancien = elements[index] && elements[index].id;
+  const { sections, conso } = trier(etats);
+  let html = "";
+  for (const [titre, liste, ico] of sections) {
+    if (!liste.length) continue;
+    html += `<h2>${titre}</h2>`;
+    for (const s of liste) {
+      const d = s.entity_id.split(".")[0];
+      const on = s.state === "on";
+      let val = "";
+      let barre = "";
+      if (d === "light") {
+        const pct = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
+        val = on ? (s.attributes.brightness != null ? pct + " %" : "Allumée") : "Éteinte";
+        if (on && s.attributes.brightness != null) barre = `<div class="barre"><i style="width:${pct}%"></i></div>`;
+      } else if (d === "switch" || d === "input_boolean") val = on ? "Activé" : "Désactivé";
+      else if (d === "input_button" || d === "scene" || d === "script") val = "Lancer";
+      html += `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><span class="ico"><svg viewBox="0 0 24 24">${ICONES[ico]}</svg></span>`
+            + `<div class="nom">${esc(nomDe(s))}${barre}</div><span class="val">${val}</span></div>`;
+    }
+  }
+  if (conso.length) {
+    html += `<h2>Consommation</h2>`;
+    for (const s of conso) html += `<div class="info"><span>${esc(nomDe(s))}</span><span>${Math.round(parseFloat(s.state))} W</span></div>`;
+  }
+  document.getElementById("defile").innerHTML = html;
+  elements = [...document.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:el.dataset.id.split(".")[0], el }));
+  const retrouve = elements.findIndex(e => e.id === ancien);
+  index = retrouve >= 0 ? retrouve : Math.min(index, Math.max(0, elements.length - 1));
+  selectionner(index);
+}
+
+function selectionner(i) {
+  if (!elements.length) return;
+  index = Math.max(0, Math.min(elements.length - 1, i));
+  elements.forEach((e, k) => e.el.classList.toggle("sel", k === index));
+  // fait défiler pour garder l'élément choisi visible
+  const liste = document.getElementById("liste"), defile = document.getElementById("defile");
+  const el = elements[index].el;
+  const haut = el.offsetTop, h = liste.clientHeight;
+  const decalage = Math.max(0, Math.min(haut - h / 3, defile.scrollHeight - h + 20));
+  defile.style.transform = `translateY(${-decalage}px)`;
+}
+
+async function charger() {
+  const etats = await api("GET", "/api/states");
+  if (etats) rendre(etats);
+  else document.getElementById("defile").innerHTML = `<div id="msg">Impossible de joindre Home Assistant.<br>Vérifie la connexion dans l'appli Baytii TV.</div>`;
+}
+
+async function service(domaine, action, donnees) {
+  await api("POST", `/api/services/${domaine}/${action}`, donnees);
+  setTimeout(charger, 350);
+  setTimeout(charger, 1500);
+}
+
+function activer() {
+  const e = elements[index];
+  if (!e) return;
+  e.el.classList.remove("flash"); void e.el.offsetWidth; e.el.classList.add("flash");
+  const id = { entity_id:e.id };
+  if (e.domaine === "input_button") service("input_button", "press", id);
+  else if (e.domaine === "scene" || e.domaine === "script") service(e.domaine, "turn_on", id);
+  else service(e.domaine, "toggle", id);
+}
+
+function intensite(sens) {
+  const e = elements[index];
+  if (!e || e.domaine !== "light") return;
+  service("light", "turn_on", { entity_id:e.id, brightness_step_pct: sens * 10 });
+}
+
+function reveil() {
+  clearTimeout(inactivite);
+  inactivite = setTimeout(() => B.fermer(), 45000); // se referme seul après 45 s sans toucher
+}
+
+document.addEventListener("keydown", ev => {
+  reveil();
+  switch (ev.key) {
+    case "ArrowDown": selectionner(index + 1); break;
+    case "ArrowUp": selectionner(index - 1); break;
+    case "ArrowRight": intensite(+1); break;
+    case "ArrowLeft": intensite(-1); break;
+    case "Enter": case " ": activer(); break;
+    case "Escape": case "GoBack": case "BrowserBack": B.fermer(); break;
+    default: return;
+  }
+  ev.preventDefault();
+});
+
+window.ouverture = () => {
+  try { config = JSON.parse(B.config()); } catch (e) { }
+  horloge();
+  reveil();
+  if (!config.pret) {
+    document.getElementById("defile").innerHTML = `<div id="msg">Baytii TV n'est pas encore relié à Home Assistant.<br><br>Ouvre l'appli <b>Baytii TV</b> depuis l'accueil de la télé pour le configurer.</div>`;
+    return;
+  }
+  charger();
+  clearInterval(minuterie);
+  minuterie = setInterval(() => { horloge(); charger(); }, 4000);
+};
+window.fermeture = () => { clearInterval(minuterie); clearTimeout(inactivite); };
+window.ouverture();
+</script>
+</body>
+</html>

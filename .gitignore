@@ -7,3 +7,6 @@ _site/
 app/node_modules/
 app/www/
 app/android/
+tv/build/
+tv/.gradle/
+tv/apercu-*.html

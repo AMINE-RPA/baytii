@@ -111,6 +111,11 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.11.1' }
+      - name: Son de l'adhan (domaine public, Wikimedia Commons)
+        run: |
+          mkdir -p tv/src/main/res/raw
+          curl -fsSL -A "BaytiiBuild/1.0 (GitHub Actions)" -o tv/src/main/res/raw/adhan.mp3 \
+            "https://upload.wikimedia.org/wikipedia/commons/7/7d/The_Adhan_-_Muslim_Call_to_Prayer_-_Aaqib_Azeez.mp3"
       - name: Compiler
         working-directory: tv
         run: gradle assembleDebug --no-daemon

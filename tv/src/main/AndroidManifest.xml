@@ -20,6 +20,10 @@
             </intent-filter>
         </activity>
 
+        <!-- Écran de l'adhan, lancé par Home Assistant à l'heure de la prière -->
+        <activity android:name=".AdhanActivity" android:exported="true" android:launchMode="singleTask"
+            android:theme="@android:style/Theme.DeviceDefault.Light.NoActionBar.Fullscreen" />
+
         <!-- Service d'accessibilité : écoute la touche choisie (rouge par défaut) et affiche le panneau -->
         <service
             android:name=".PanneauService"

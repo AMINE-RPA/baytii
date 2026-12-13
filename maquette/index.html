@@ -976,10 +976,10 @@ function setRappel(m) {
 function testAdhanSheet() {
   openSheet(`
     <h2>Adhan sur la télé</h2>
-    <p class="sub">Lance l'adhan maintenant, ou arrête tout quand la prière est finie.</p>
+    <p class="sub">Lance l'adhan maintenant, ou arrête le clignotement quand la prière est finie.</p>
     <div class="list">
       <div class="li click" data-adhanbtn="test"><span>${I.bell(20)}</span><div class="grow"><div class="t">Tester l'adhan</div><div class="s">Allume la télé et les lumières, lance l'adhan</div></div></div>
-      <div class="li click" data-adhanbtn="fin"><span>${I.moon(20)}</span><div class="grow"><div class="t">Prière terminée</div><div class="s">Arrête l'adhan et le clignotement des lumières</div></div></div>
+      <div class="li click" data-adhanbtn="fin"><span>${I.moon(20)}</span><div class="grow"><div class="t">Prière terminée</div><div class="s">Arrête le clignotement et le rallumage de la télé</div></div></div>
     </div>`);
 }
 function adhanBouton(quoi) {

@@ -433,7 +433,7 @@ function ouvrirModale() {
   div.id = "modale";
   div.innerHTML = `<div class="boite"><h3>Adhan</h3><p>OK pour choisir · Retour pour fermer</p><div class="lignes">
     ${choix(TEST_ADHAN, "scene", "Tester l'adhan", "Lance l'adhan maintenant sur la télé")}
-    ${choix(FIN_PRIERE, "mode", "Prière terminée", "Arrête l'adhan et le clignotement des lumières")}</div></div>`;
+    ${choix(FIN_PRIERE, "mode", "Prière terminée", "Arrête le clignotement et le rallumage de la télé")}</div></div>`;
   document.getElementById("panneau").appendChild(div);
   modale = { elements, index };
   elements = [...div.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:"input_button", el }));

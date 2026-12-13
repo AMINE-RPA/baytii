@@ -36,7 +36,7 @@ jobs:
               -DCMAKE_POLICY_VERSION_MINIMUM=3.5
             cmake --build build-$ABI -j 4 --target zt-shared || cmake --build build-$ABI -j 4
             mkdir -p libzt-android/jniLibs/$ABI
-            find build-$ABI -name "libzt.so" -exec cp {} libzt-android/jniLibs/$ABI/ ;
+            cp build-$ABI/lib/libzt.so libzt-android/jniLibs/$ABI/
           done
           mkdir -p libzt-android/java && cp src/src/bindings/java/*.java libzt-android/java/
           find libzt-android -type f | xargs ls -la

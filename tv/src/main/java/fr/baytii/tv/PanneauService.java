@@ -57,7 +57,11 @@ public class PanneauService extends AccessibilityService {
             return true;
         }
         if (ouvert && k == KeyEvent.KEYCODE_BACK) {
-            if (ev.getAction() == KeyEvent.ACTION_UP) cacher();
+            // Retour ferme d'abord une fenêtre ouverte dans le panneau (ex. « Adhan »), sinon le panneau
+            if (ev.getAction() == KeyEvent.ACTION_UP) {
+                if (web == null) { cacher(); return true; }
+                web.evaluateJavascript("(window.retour && window.retour()) ? 1 : 0", v -> { if (!"1".equals(v)) cacher(); });
+            }
             return true;
         }
         return false;

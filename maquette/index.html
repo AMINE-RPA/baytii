@@ -972,6 +972,22 @@ function setRappel(m) {
   qsa('#sheet [data-rap]').forEach(c => c.classList.toggle('on', +c.dataset.rap === S.rappelMin));
 }
 
+/* « Test adhan » : deux choix, lancer le test ou terminer la prière (adhan + clignotement arrêtés) */
+function testAdhanSheet() {
+  openSheet(`
+    <h2>Adhan sur la télé</h2>
+    <p class="sub">Lance l'adhan maintenant, ou arrête tout quand la prière est finie.</p>
+    <div class="list">
+      <div class="li click" data-adhanbtn="test"><span>${I.bell(20)}</span><div class="grow"><div class="t">Tester l'adhan</div><div class="s">Allume la télé et les lumières, lance l'adhan</div></div></div>
+      <div class="li click" data-adhanbtn="fin"><span>${I.moon(20)}</span><div class="grow"><div class="t">Prière terminée</div><div class="s">Arrête l'adhan et le clignotement des lumières</div></div></div>
+    </div>`);
+}
+function adhanBouton(quoi) {
+  closeSheet();
+  if (quoi === 'test') return runScene('adhan');
+  if (!HA.ok) return toast('Connectez d\'abord Home Assistant');
+  svc('input_button', 'press', 'input_button.priere_terminee').then(() => toast('Prière terminée'));
+}
 function adhanSheet() {
   const sons = [...ADHANS, ...(S.adhanPerso ? [{ id: 'perso', name: S.adhanPerso.name, note: 'Votre fichier', url: S.adhanPerso.url }] : [])];
   openSheet(`
@@ -1807,7 +1823,8 @@ $('phone').addEventListener('click', e => {
     qsa('#tab-home [data-room]').forEach(c => c.classList.toggle('on', c === el));
     $('grid').innerHTML = gridHTML(); return;
   }
-  if ((el = q('[data-scene]'))) return runScene(el.dataset.scene);
+  if ((el = q('[data-scene]'))) return el.dataset.scene === 'adhan' ? testAdhanSheet() : runScene(el.dataset.scene);
+  if ((el = q('[data-adhanbtn]'))) return adhanBouton(el.dataset.adhanbtn);
   if ((el = q('[data-mode]'))) {
     const d = S.d.led; d.mode = el.dataset.mode; d.on = true;
     qsa('#ledModes button').forEach(b => b.classList.toggle('on', b === el));

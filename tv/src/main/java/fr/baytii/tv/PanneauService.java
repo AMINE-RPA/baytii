@@ -97,7 +97,7 @@ public class PanneauService extends AccessibilityService {
             cadre.setAlpha(0f);
         }
         ouvert = true;
-        cadre.animate().translationX(0).alpha(1f).setDuration(380).setInterpolator(new DecelerateInterpolator(2.2f)).start();
+        cadre.animate().translationX(0).alpha(1f).setDuration(220).setInterpolator(new DecelerateInterpolator(2f)).start();
         web.requestFocus();
         web.evaluateJavascript("window.ouverture && window.ouverture()", null);
     }
@@ -106,7 +106,7 @@ public class PanneauService extends AccessibilityService {
         if (!ouvert || cadre == null) return;
         ouvert = false;
         web.evaluateJavascript("window.fermeture && window.fermeture()", null);
-        cadre.animate().translationX(largeur * 0.6f).alpha(0f).setDuration(240).setInterpolator(new AccelerateInterpolator(1.6f)).withEndAction(() -> {
+        cadre.animate().translationX(largeur * 0.6f).alpha(0f).setDuration(150).setInterpolator(new AccelerateInterpolator(1.5f)).withEndAction(() -> {
             try { wm.removeView(cadre); } catch (Exception ignore) { }
         }).start();
     }

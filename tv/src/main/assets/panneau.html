@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   /* Thème clair, dans l'esprit de la toute première maquette de Baytii */
   :root {
@@ -13,7 +13,7 @@
   }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:transparent; overflow:hidden; }
-  body { font-family:'Outfit', system-ui, sans-serif; color:var(--ink); padding:18px 18px 18px 6px; }
+  body { font-family:'Montserrat', 'Roboto', system-ui, sans-serif; color:var(--ink); padding:18px 18px 18px 6px; }
 
   /* Panneau flottant : détaché des bords de l'écran, coins arrondis */
   #panneau { height:100%; background:var(--bg); border-radius:30px; overflow:hidden; display:flex; flex-direction:column;
@@ -24,7 +24,7 @@
   .marque { display:flex; align-items:center; gap:9px; font-size:19px; font-weight:500; }
   .logo { width:32px; height:32px; border-radius:11px; background:var(--ink); display:grid; place-items:center; }
   .logo svg { width:17px; height:17px; stroke:var(--on-ink); fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
-  #heure { font-size:28px; font-weight:400; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+  #heure { font-size:26px; font-weight:500; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
 
   .bandeau { display:grid; grid-template-columns:1fr 1fr 1fr; margin:14px 0 4px; padding:11px 0;
              border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
@@ -35,7 +35,7 @@
   .bandeau .ambre b { color:var(--amber); }
 
   #liste { flex:1; overflow:hidden; padding:0 16px; position:relative; }
-  #defile { transition:transform .22s var(--ease); padding:4px 4px 24px; }
+  #defile { transition:transform .16s var(--ease); padding:4px 4px 24px; }
   h2 { font-size:13px; font-weight:500; color:var(--ink2); margin:16px 4px 8px; display:flex; justify-content:space-between; }
   h2 small { font-weight:300; color:var(--muted); font-size:11px; }
 
@@ -44,18 +44,18 @@
   /* Cartes rectangulaires */
   .f { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 13px;
        display:flex; flex-direction:column; justify-content:space-between; gap:10px; min-height:84px;
-       transition:background .45s var(--ease), color .45s var(--ease), border-color .45s var(--ease),
-                  transform .28s var(--ease), box-shadow .28s var(--ease); will-change:transform; }
+       transition:background .22s var(--ease), color .22s var(--ease), border-color .22s var(--ease),
+                  transform .14s var(--ease), box-shadow .14s var(--ease); will-change:transform; }
   .f.large { flex-direction:row; align-items:center; min-height:66px; gap:12px; }
   .f.on { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
   .f.sel { transform:translateY(-2px) scale(1.04); box-shadow:0 0 0 3px var(--amber), 0 14px 28px rgba(16,35,42,.18); border-color:transparent; z-index:2; }
-  .f .ico { transition:background .45s var(--ease), transform .28s var(--ease); }
+  .f .ico { transition:background .22s var(--ease), transform .14s var(--ease); }
   .f.sel .ico { transform:scale(1.08); }
-  .etat, .pct { transition:color .45s var(--ease); }
+  .etat, .pct { transition:color .22s var(--ease); }
 
   /* Ouverture : les éléments arrivent en cascade */
-  .entree header > *, .entree h2, .entree .f, .entree .conso { animation:monte .55s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 35ms + 60ms); }
-  @keyframes monte { from { opacity:0; transform:translateY(14px) scale(.98); } }
+  .entree header > *, .entree h2, .entree .f, .entree .conso { animation:monte .3s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 18ms + 30ms); }
+  @keyframes monte { from { opacity:0; transform:translateY(8px); } }
   #heure { transition:opacity .3s; }
 
   .ico { width:34px; height:34px; border-radius:11px; background:var(--soft); display:grid; place-items:center; flex:none; transition:background .3s; }
@@ -69,7 +69,7 @@
   .f.on .etat { color:#AEB8BB; }
   .barre { height:5px; border-radius:3px; background:var(--soft); margin-top:7px; overflow:hidden; }
   .f.on .barre { background:var(--ink-soft); }
-  .barre i { display:block; height:100%; background:var(--amber); border-radius:3px; transition:width .3s var(--ease); }
+  .barre i { display:block; height:100%; background:var(--amber); border-radius:3px; transition:width .12s linear; }
   .pct { font-size:17px; font-weight:400; font-variant-numeric:tabular-nums; flex:none; }
 
   .inter { width:30px; height:18px; border-radius:99px; background:var(--track); position:relative; flex:none; transition:background .3s; }
@@ -86,11 +86,11 @@
   footer { padding:10px 18px 14px; font-size:10.5px; color:var(--muted); text-align:center; }
   footer kbd { font-family:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:1px 5px; color:var(--ink2); }
   #msg { padding:26px 8px; font-size:14px; line-height:1.55; color:var(--ink2); }
-  .flash { animation:appui .5s var(--ease); }
+  .flash { animation:appui .28s var(--ease); }
   @keyframes appui { 0% { transform:translateY(-2px) scale(1.04); } 35% { transform:translateY(0) scale(.95); } 100% { transform:translateY(-2px) scale(1.04); } }
   .f::after { content:""; position:absolute; inset:0; border-radius:inherit; background:radial-gradient(circle at 50% 50%, rgba(181,136,99,.35), transparent 70%);
               opacity:0; pointer-events:none; }
-  .flash::after { animation:onde .6s var(--ease); }
+  .flash::after { animation:onde .35s var(--ease); }
   @keyframes onde { 0% { opacity:1; transform:scale(.4); } 100% { opacity:0; transform:scale(1.4); } }
   #defile > * { transition:opacity .3s; }
 </style>
@@ -257,6 +257,16 @@ function mettreAJour(etats, lumieres, conso) {
     const s = parId[e.id]; if (!s) continue;
     const on = s.state === "on";
     if (e.domaine === "input_button" || e.domaine === "scene" || e.domaine === "script") continue;
+    if (e.domaine === "light") {
+      const pctHA = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
+      const c = cibles[e.id];
+      if (c) {
+        const atteint = c.pct === 0 ? !on : (on && Math.abs(pctHA - c.pct) <= 2);
+        if (atteint || Date.now() > c.jusqua) delete cibles[e.id];
+        else continue; // Home Assistant n'a pas encore rattrapé : on garde la valeur affichée
+        if (atteint) continue; // déjà affiché : évite le saut 50 → 49
+      }
+    }
     if (e.el.classList.contains("on") !== on) e.el.classList.toggle("on", on);
     const etat = e.el.querySelector(".etat");
     if (e.domaine === "light") {
@@ -327,20 +337,32 @@ function activer() {
   else service(e.domaine, "toggle", id);
 }
 
-/* ◀ ▶ : sur une lumière, règle l'intensité ; ailleurs, passe à la carte d'à côté */
+/* ◀ ▶ : sur une lumière, règle l'intensité ; ailleurs, passe à la carte d'à côté.
+   L'écran suit tout de suite la valeur choisie ; on n'envoie qu'une commande quand on s'arrête d'appuyer,
+   et on ignore les retours intermédiaires de Home Assistant tant qu'il n'a pas rejoint la valeur visée. */
+const cibles = {};   // id → { pct, jusqua, envoi }
+function afficherPct(el, pct, on) {
+  const barre = el.querySelector(".barre i");
+  if (barre) barre.style.width = pct + "%";
+  el.querySelector(".pct").innerHTML = on ? `${pct}<small style="font-size:11px"> %</small>` : "";
+  el.querySelector(".etat").textContent = on ? "Allumée" : "Éteinte";
+  el.classList.toggle("on", on);
+}
 function horizontal(sens) {
   const e = elements[index];
-  if (e && e.domaine === "light") {
-    const barre = e.el.querySelector(".barre i");
-    if (barre) {
-      const actuel = parseFloat(barre.style.width) || 0;
-      const nouveau = Math.max(1, Math.min(100, actuel + sens * 10));
-      barre.style.width = nouveau + "%";
-      e.el.querySelector(".pct").innerHTML = `${nouveau}<small style="font-size:11px"> %</small>`;
-      e.el.classList.add("on");
-    }
-    service("light", "turn_on", { entity_id:e.id, brightness_step_pct: sens * 10 });
-  } else deplacer(sens, 0);
+  if (!e || e.domaine !== "light" || !e.el.querySelector(".barre")) { if (!e || e.domaine !== "light") deplacer(sens, 0); return; }
+  const c = cibles[e.id];
+  const depart = c ? c.pct : (e.el.classList.contains("on") ? Math.round(parseFloat(e.el.querySelector(".barre i").style.width) || 0) : 0);
+  const pct = Math.max(sens < 0 && depart <= 10 ? 0 : 1, Math.min(100, Math.round((depart + sens * 10) / 10) * 10 || (sens > 0 ? 10 : 0)));
+  clearTimeout(c && c.envoi);
+  const cible = { pct, jusqua: Date.now() + 4000 };
+  cible.envoi = setTimeout(() => {
+    cible.jusqua = Date.now() + 4000;
+    if (pct === 0) service("light", "turn_off", { entity_id:e.id });
+    else service("light", "turn_on", { entity_id:e.id, brightness_pct:pct });
+  }, 350);
+  cibles[e.id] = cible;
+  afficherPct(e.el, pct, pct > 0);
 }
 
 function reveil() {
@@ -375,7 +397,7 @@ window.ouverture = () => {
   const panneau = document.getElementById("panneau");
   panneau.classList.remove("entree"); void panneau.offsetWidth; panneau.classList.add("entree");
   clearTimeout(window.finEntree);
-  charger().then(() => { window.finEntree = setTimeout(() => panneau.classList.remove("entree"), 1200); });
+  charger().then(() => { window.finEntree = setTimeout(() => panneau.classList.remove("entree"), 600); });
   clearInterval(minuterie);
   minuterie = setInterval(() => { horloge(); charger(); }, 4000);
 };

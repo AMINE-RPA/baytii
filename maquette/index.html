@@ -57,6 +57,7 @@ svg{display:block}
 .conn.distance .dot{background:#4C7CF0}
 .conn.injoignable .dot{background:#D9534F}
 .conn.demo .dot{background:var(--muted)}
+.conn.dehors .dot{background:var(--amber)}
 .conn.connexion .dot{background:var(--amber);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.25}}
 
@@ -524,10 +525,28 @@ function stateText(d) {
   return 'Allumée';
 }
 const devIcon = (d, s) => I[{ dimmer: 'bulb', led: 'led', tv: 'tv', switch: d.id === 'plaque' ? 'cooktop' : 'door' }[d.type]](s);
-const connBadge = () => `<div class="conn ${S.conn}"><span class="dot"></span>${{ maison: 'Maison', distance: 'À distance', connexion: 'Connexion…', injoignable: 'Injoignable', demo: 'Démo' }[S.conn]}</div>`;
+const connBadge = () => `<div class="conn ${S.conn}"><span class="dot"></span>${{ maison: 'Maison', distance: 'À distance', connexion: 'Connexion…', injoignable: 'Injoignable', dehors: 'Dehors', demo: 'Démo' }[S.conn]}</div>`;
 const sw = (on, attr) => `<button class="switch ${on ? 'on' : ''}" ${attr}><i></i></button>`;
 
 /* ================= Accueil ================= */
+// Météo et température intérieure : entités de Home Assistant associées dans les Réglages (démo sinon).
+const METEO_FR = { 'clear-night': 'nuit claire', cloudy: 'nuageux', fog: 'brouillard', hail: 'grêle', lightning: 'orage', 'lightning-rainy': 'orage',
+  partlycloudy: 'éclaircies', pouring: 'averses', rainy: 'pluie', snowy: 'neige', 'snowy-rainy': 'neige fondue', sunny: 'ensoleillé',
+  windy: 'venteux', 'windy-variant': 'venteux', exceptional: 'exceptionnel' };
+const deg = v => v == null || v === '' || isNaN(+v) ? '–' : `${Math.round(+v)}°`;
+function meteo() {
+  if (!HA.ok) return { temp: '8°', cond: 'Extérieur · nuageux', int: '21°' };
+  const w = HA.states[S.cfg.meteo], t = HA.states[S.cfg.tempInt];
+  return {
+    temp: deg(w?.attributes?.temperature),
+    cond: w ? `Extérieur · ${METEO_FR[w.state] || w.state}` : 'Météo à associer',
+    int: deg(t?.state),
+  };
+}
+function patchMeteo() {
+  const m = meteo();
+  if ($('mTemp')) { $('mTemp').textContent = m.temp; $('mCond').textContent = m.cond; $('mInt').textContent = m.int; }
+}
 function homeHTML() {
   const np = nextPrayer();
   return `
@@ -535,8 +554,8 @@ function homeHTML() {
   <h1 class="hello">Salam ${esc(S.profil.nom) || 'à vous'}</h1>
   <p class="sub">Bienvenue chez vous</p>
   <div class="strip">
-    <div><b>8°</b><span>Créteil · nuageux</span></div>
-    <div><b>21°</b><span>Intérieur</span></div>
+    <div><b id="mTemp">${meteo().temp}</b><span id="mCond">${meteo().cond}</span></div>
+    <div><b id="mInt">${meteo().int}</b><span>Intérieur</span></div>
     <div class="amber"><b id="hpName">${np.name} ${np.time}</b><span id="hpIn">dans ${np.in}</span></div>
   </div>
   <div class="row-title"><h2>Scènes</h2></div>
@@ -922,6 +941,7 @@ function openSheet(html) {
   $('sheet').classList.add('show');
 }
 function closeSheet() {
+  savePrieres(); planifierPrieres();
   $('sheetBg').classList.remove('show');
   $('sheet').classList.remove('show');
   audio.pause(); enLecture = null;
@@ -1008,6 +1028,7 @@ const PROFILS = {
 };
 const KIND = { tv: 'estimée', salon: 'mesurée', led: 'estimée', plaque: 'estimée', entree: 'estimée' };
 function hourly(id, daysAgo) {
+  if (E.ok) return E.heures[id] || Array(24).fill(0);
   const p = PROFILS[id], r = rng(id.charCodeAt(0) * 7919 + id.length * 104729 + daysAgo * 131), h = new Date().getHours();
   return Array.from({ length: 24 }, (_, i) => {
     const x = p.h[i] ? p.kw * p.h[i] * (.6 + .8 * r()) : p.veille;
@@ -1015,12 +1036,15 @@ function hourly(id, daysAgo) {
   });
 }
 const sum = a => a.reduce((x, y) => x + y, 0);
-const dayTotal = (id, daysAgo) => sum(hourly(id, daysAgo));
+const dayTotal = (id, daysAgo) => E.ok ? (E.jours[id]?.[6 - daysAgo] ?? 0) : sum(hourly(id, daysAgo));
 const ENERGIE_JOUR = id => dayTotal(id, 0);
-const IDS = Object.keys(PROFILS);
+// Données réelles (statistiques de Home Assistant) quand l'appli est connectée, simulées sinon.
+const E = { ok: false, jours: {}, heures: {}, mois: {} };
+const ids = () => E.ok ? Object.keys(E.jours) : Object.keys(PROFILS);
 const dayDate = k => new Date(Date.now() - (6 - k) * 864e5);
-const weekTotals = () => Array.from({ length: 7 }, (_, k) => sum(IDS.map(id => dayTotal(id, 6 - k))));
+const weekTotals = () => Array.from({ length: 7 }, (_, k) => sum(ids().map(id => dayTotal(id, 6 - k))));
 function monthly(id) {
+  if (E.ok) return [...Array(11).fill(0), E.mois[id] || 0];
   const avg = sum(Array.from({ length: 7 }, (_, k) => dayTotal(id, k + 1))) / 7, r = rng(id.charCodeAt(0) * 31), now = new Date();
   return Array.from({ length: 12 }, (_, k) => {
     const d = new Date(now.getFullYear(), now.getMonth() - 11 + k, 1);
@@ -1045,7 +1069,29 @@ function energieHTML() {
   <div class="row-title" style="margin-top:24px"><h2>Par appareil</h2></div>
   <div class="seg small">${PERIODES.map(([k, l]) => `<button class="${S.eGran === k ? 'on' : ''}" data-gran="${k}">${l}</button>`).join('')}</div>
   <p class="muted" id="eCaption" style="margin:10px 0 12px"></p>
-  <div class="list" id="eDevs"></div>`;
+  <div class="list" id="eDevs"></div>
+  <p class="muted" style="text-align:center;margin-top:16px">${E.ok ? 'Source : statistiques de Home Assistant' : 'Données simulées (mode démo)'}</p>`;
+}
+// Lit les compteurs (kWh) dans les statistiques de Home Assistant : 7 jours, heures du jour, mois en cours.
+async function haEnergie() {
+  const carte = Object.entries(S.cfg.energie || {}).filter(([, e]) => e);
+  if (!HA.ok || !carte.length) { E.ok = false; return; }
+  const sids = carte.map(([, e]) => e), j0 = new Date(); j0.setHours(0, 0, 0, 0);
+  const debut = new Date(j0.getTime() - 6 * 864e5), m0 = new Date(j0.getFullYear(), j0.getMonth(), 1);
+  const stat = (start, period) => haCall({ type: 'recorder/statistics_during_period', start_time: start.toISOString(), statistic_ids: sids, period, types: ['change'], units: { energy: 'kWh' } });
+  try {
+    const [jours, heures, mois] = await Promise.all([stat(debut, 'day'), stat(j0, 'hour'), stat(m0, 'month')]);
+    const t = x => typeof x.start === 'number' ? x.start : Date.parse(x.start);
+    E.jours = {}; E.heures = {}; E.mois = {};
+    for (const [id, eid] of carte) {
+      E.jours[id] = Array(7).fill(0); E.heures[id] = Array(24).fill(0);
+      for (const x of jours[eid] || []) { const k = 6 - Math.round((j0 - new Date(t(x)).setHours(0, 0, 0, 0)) / 864e5); if (k >= 0 && k < 7) E.jours[id][k] = Math.max(0, x.change || 0); }
+      for (const x of heures[eid] || []) E.heures[id][new Date(t(x)).getHours()] = Math.max(0, x.change || 0);
+      E.mois[id] = sum((mois[eid] || []).map(x => Math.max(0, x.change || 0)));
+    }
+    E.ok = true;
+  } catch { E.ok = false; }
+  if (S.tab === 'energie') renderTab('energie');
 }
 const PERIODES = [['heure', 'Heure'], ['jour', 'Jour'], ['semaine', 'Semaine'], ['mois', 'Mois']];
 // Consommation d'un appareil sur la période choisie.
@@ -1065,10 +1111,11 @@ function devRows() {
     semaine: '7 derniers jours',
     mois: `Mois de ${mois}`,
   }[S.eGran];
-  const rows = IDS.map(id => ({ id, tot: periodTotal(id) })).sort((a, b) => b.tot - a.tot);
+  const rows = ids().map(id => ({ id, tot: periodTotal(id) })).sort((a, b) => b.tot - a.tot);
+  if (!rows.length) { $('eDevs').innerHTML = '<div class="li"><div class="grow"><div class="s">Aucun compteur d\'énergie associé. Réglages → Appareils Home Assistant.</div></div></div>'; return; }
   const max = rows[0].tot || 1;
   $('eDevs').innerHTML = rows.map(({ id, tot }, i) => `
-    <div class="li"><div class="grow"><div class="t">${S.d[id].name}</div><div class="s">${KIND[id]}</div>
+    <div class="li"><div class="grow"><div class="t">${S.d[id].name}</div><div class="s">${E.ok ? esc(HA.states[S.cfg.energie[id]]?.attributes?.friendly_name || S.cfg.energie[id]) : KIND[id]}</div>
       <div class="meter"><i style="width:${Math.max(tot / max * 100, 1.5)}%;animation-delay:${i * 50}ms"></i></div></div>
       <span class="v">${tot < .1 ? fr(tot * 1000, 0) + ' Wh' : fr(tot) + ' kWh'}</span></div>`).join('');
 }
@@ -1086,7 +1133,7 @@ function selectDay(k) {
    Rien n'est écrit dans le code : le Wi-Fi, les adresses et le réseau ZeroTier sont saisis dans l'appli
    et gardés sur le téléphone. Dans la maquette, ils sont gardés dans le navigateur. */
 const CFG_KEY = 'baytii.acces';
-const CFG_VIDE = { ssid: '', local: '', token: '', zt: false, ztNet: '', ztHa: '', map: null, scenes: null };
+const CFG_VIDE = { ssid: '', local: '', token: '', zt: false, ztNet: '', ztHa: '', map: null, scenes: null, energie: null };
 function loadCfg() {
   let c = null;
   try { c = JSON.parse(localStorage.getItem(CFG_KEY)); } catch { }
@@ -1261,7 +1308,7 @@ function onbNext(skip) {
   if (k === 'fin') {
     S.cfg = { ...S.cfgDraft }; saveCfg();
     Object.assign(S.profil, { nom: o.nom.trim(), mosquee: o.mosquee.trim(), fait: true }); saveProfil();
-    $('onb').classList.add('hidden'); renderAll(); haConnect(); return;
+    $('onb').classList.add('hidden'); renderAll(); haConnect(); planifierPrieres(); return;
   }
   S.onb++; onbRender();
 }
@@ -1269,15 +1316,28 @@ $('onb').addEventListener('click', e => {
   const q = s => e.target.closest(s); let el;
   if ((el = q('[data-onext]'))) return onbNext(el.dataset.onext === 'skip');
   if (q('[data-oprev]')) { S.onb--; return onbRender(); }
-  if (q('[data-oloc]')) { S.onbLoc = true; toast('Localisation autorisée (simulé)'); return onbRender(); }
-  if (q('[data-onotif]')) { S.onbNotif = true; toast('Notifications autorisées (simulé)'); return onbRender(); }
+  if (q('[data-oloc]')) return (async () => {
+    S.onbLoc = natifDispo() ? await autoriserLocalisation() : true;
+    toast(S.onbLoc ? (natifDispo() ? 'Localisation autorisée' : 'Localisation autorisée (simulé)') : 'Localisation refusée : le Wi-Fi ne sera pas reconnu');
+    onbRender();
+  })();
+  if (q('[data-onotif]')) return (async () => {
+    S.onbNotif = natifDispo() ? await autoriserNotifs() : true;
+    toast(S.onbNotif ? 'Notifications autorisées' : 'Notifications refusées');
+    onbRender();
+  })();
   if (q('[data-oha]')) {
     const t = $('onbTest'), c = S.cfgDraft;
     if (!c.token) return toast('Collez d\'abord le jeton');
     t.className = 'test'; t.textContent = 'Test en cours…';
     return haTest(c.local, c.token).then(r => { S.onbHa = r.ok; t.className = 'test ' + (r.ok ? 'ok' : 'ko'); t.innerHTML = r.texte; });
   }
-  if (q('[data-owifi]')) { S.cfgDraft.ssid = 'MaBox-1234'; qs('#onb [data-ocfg="ssid"]').value = 'MaBox-1234'; return toast('Wi-Fi actuel détecté (exemple)'); }
+  if (q('[data-owifi]')) return (async () => {
+    const v = natifDispo() ? await wifiActuel() : 'MaBox-1234';
+    if (!v) return toast('Wi-Fi introuvable : autorisez la localisation à l\'étape précédente');
+    S.cfgDraft.ssid = v; qs('#onb [data-ocfg="ssid"]').value = v;
+    toast(natifDispo() ? 'Wi-Fi actuel : ' + v : 'Wi-Fi actuel détecté (exemple)');
+  })();
   if (q('[data-ozt]')) { const c = S.cfgDraft; c.zt = !c.zt; q('[data-ozt]').classList.toggle('on', c.zt); $('oztFields').style.display = c.zt ? '' : 'none'; return; }
   if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
 });
@@ -1293,9 +1353,11 @@ function reglagesHTML() {
   const cf = S.cfg;
   const c = {
     demo:        { ic: I.home(24),  t: 'Mode démo', s: 'Appareils simulés', path: 'Ajoutez le jeton Home Assistant dans « Accès » pour piloter votre maison' },
+    dehors:      { ic: I.globe(24), t: 'Hors de la maison', s: `Wi-Fi ${esc(HA.wifi || '')} · pas celui de la maison`,
+                   path: 'L\'accès à distance (ZeroTier dans l\'appli) arrive dans une prochaine version' },
     injoignable: { ic: I.globe(24), t: 'Home Assistant injoignable', s: HA.err === 'jeton' ? 'Jeton refusé : vérifiez-le dans « Accès »' : `Pas de réponse de ${host(cf.local)}`,
                    path: 'Hors de la maison ? L\'accès à distance (ZeroTier) arrive dans une prochaine version' },
-    maison:    { ic: I.wifi(24),  t: 'Connexion locale',     s: HA.ok ? `Home Assistant ${HA.version} · ${HA.nb} entités` : 'Wi-Fi de la maison à configurer', path: localOk() ? `Téléphone → ${host(cf.local)} · ${HA.ping ?? '–'} ms` : 'Adresse de Home Assistant à configurer' },
+    maison:    { ic: I.wifi(24),  t: 'Connexion locale',     s: HA.ok ? `${HA.wifi ? 'Wi-Fi ' + esc(HA.wifi) + ' · ' : ''}Home Assistant ${HA.version}` : 'Wi-Fi de la maison à configurer', path: localOk() ? `Téléphone → ${host(cf.local)} · ${HA.ping ?? '–'} ms` : 'Adresse de Home Assistant à configurer' },
     distance:  { ic: I.globe(24), t: 'Connexion à distance', s: 'Hors de la maison · tunnel ZeroTier de l\'appli', path: `Appli → ZeroTier → ${cf.ztHa} · 85 ms` },
     connexion: { ic: I.globe(24), t: 'Connexion…',           s: 'Changement de réseau détecté', path: 'Recherche du meilleur chemin…' },
   }[S.conn];
@@ -1333,7 +1395,63 @@ function reglagesHTML() {
     <button class="li click" data-notif="iftar"><span>${I.bell()}</span><div class="grow"><div class="t">Ramadan</div><div class="s">Iftar à l'heure du Maghrib</div></div></button>
   </div>
   <button class="big-btn" data-onbrestart style="height:44px;font-size:14px;margin-top:26px">Refaire la configuration de départ</button>
-  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.4 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
+  <p class="muted" style="text-align:center;margin-top:18px">Baytii v0.5 · ${HA.ok ? 'connecté à Home Assistant' : 'mode démo'}</p>`;
+}
+
+/* ================= Fonctions du téléphone (appli Android) =================
+   Appel direct des modules natifs par le pont de Capacitor. Dans le navigateur, ces fonctions ne font rien. */
+const natifDispo = () => !!window.Capacitor?.nativePromise && window.Capacitor.getPlatform?.() !== 'web';
+const natif = (plugin, methode, opts = {}) => natifDispo() ? window.Capacitor.nativePromise(plugin, methode, opts) : Promise.reject('web');
+// Nom du Wi-Fi actuel (null si inconnu : pas d'autorisation, 4G, navigateur).
+async function wifiActuel() {
+  try {
+    const { ssid } = await natif('CapacitorWifi', 'getSsid');
+    const v = String(ssid || '').replace(/^"|"$/g, '');
+    return v && v !== '<unknown ssid>' ? v : null;
+  } catch { return null; }
+}
+async function autoriserLocalisation() {
+  try { const r = await natif('CapacitorWifi', 'requestPermissions', { permissions: ['location', 'localNetwork'] }); return r.location === 'granted'; }
+  catch { return false; }
+}
+async function autoriserNotifs() {
+  try { const r = await natif('LocalNotifications', 'requestPermissions'); return r.display === 'granted'; } catch { return false; }
+}
+// Rappels et adhan programmés sur le téléphone pour les 7 prochains jours (horaires Mawaqit).
+const PRIERES_KEY = 'baytii.prieres';
+function savePrieres() { try { localStorage.setItem(PRIERES_KEY, JSON.stringify({ rappels: S.rappels, rappelMin: S.rappelMin, adhan: S.adhan, adhanPour: S.adhanPour, adhanId: S.adhanId === 'perso' ? 'azeez' : S.adhanId })); } catch { } }
+function loadPrieres() { try { Object.assign(S, JSON.parse(localStorage.getItem(PRIERES_KEY)) || {}); } catch { } }
+let canauxPrets = false;
+async function planifierPrieres() {
+  if (!natifDispo()) return;
+  clearTimeout(planifierPrieres.t);
+  planifierPrieres.t = setTimeout(async () => {
+    try {
+      if (!canauxPrets) {
+        await natif('LocalNotifications', 'createChannel', { id: 'adhan', name: 'Adhan', description: 'Adhan à l\'heure de la prière', importance: 5, sound: 'adhan.mp3', visibility: 1, vibration: true });
+        await natif('LocalNotifications', 'createChannel', { id: 'rappels', name: 'Rappels de prière', description: 'Rappel avant la prière', importance: 4, visibility: 1, vibration: true });
+        canauxPrets = true;
+      }
+      const { notifications: avant = [] } = await natif('LocalNotifications', 'getPending');
+      const anciennes = avant.filter(n => n.id >= 1000 && n.id < 2000).map(n => ({ id: n.id }));
+      if (anciennes.length) await natif('LocalNotifications', 'cancel', { notifications: anciennes });
+      const liste = [], maintenant = Date.now();
+      for (let j = 0; j < 7; j++) {
+        const jour = new Date(); jour.setDate(jour.getDate() + j);
+        horaires(jour).forEach((p, i) => {
+          if (p.name === 'Chourouq') return;
+          const [h, m] = p.time.split(':').map(Number), at = new Date(jour); at.setHours(h, m, 0, 0);
+          const nom = p.name === 'Dhuhr' && jour.getDay() === 5 ? 'Jumua' : p.name;
+          if (S.adhan && S.adhanPour[p.name] && at > maintenant)
+            liste.push({ id: 1000 + j * 20 + i * 2 + 1, title: `${nom} · ${p.time}`, body: `C'est l'heure de la prière · ${S.profil.mosquee}`, channelId: 'adhan', schedule: { at: at.toISOString(), allowWhileIdle: true } });
+          const avantAt = new Date(at.getTime() - S.rappelMin * 6e4);
+          if (S.rappels && avantAt > maintenant)
+            liste.push({ id: 1000 + j * 20 + i * 2, title: `${nom} dans ${S.rappelMin} min`, body: `${p.time} · ${S.profil.mosquee}`, channelId: 'rappels', schedule: { at: avantAt.toISOString(), allowWhileIdle: true } });
+        });
+      }
+      if (liste.length) await natif('LocalNotifications', 'schedule', { notifications: liste });
+    } catch (e) { console.warn('notifications', e); }
+  }, 500);
 }
 
 /* ================= Home Assistant (connexion réelle) =================
@@ -1395,6 +1513,12 @@ async function haConnect() {
   if (!c.token || CHECKS.local(c.local) !== true) { HA.ok = false; S.conn = 'demo'; return renderAll(); }
   try { HA.ws?.close(); } catch { }
   S.conn = 'connexion'; renderAll();
+  HA.wifi = await wifiActuel();
+  if (HA.wifi && c.ssid && HA.wifi !== c.ssid) {
+    // Autre Wi-Fi que celui de la maison : inutile d'attendre la réponse locale.
+    HA.ok = false; HA.err = 'dehors'; S.conn = 'dehors'; renderAll();
+    HA.retry = setTimeout(haConnect, 30000); return;
+  }
   const t0 = performance.now();
   try {
     // 1,5 s : au-delà, on considère que la maison n'est pas joignable en local.
@@ -1406,10 +1530,15 @@ async function haConnect() {
     HA.states = Object.fromEntries(etats.map(x => [x.entity_id, x])); HA.nb = etats.length;
     if (!c.map) { c.map = haDeviner(DEV_DOMAINS, Object.fromEntries(Object.values(S.d).map(d => [d.id, d.name])), d => DEV_DOMAINS[S.d[d].type]); }
     if (!c.scenes) { c.scenes = haDeviner(null, Object.fromEntries(SCENES.map(x => [x.id, x.name])), () => SCENE_DOMAINS); }
+    if (!c.energie) c.energie = haDeviner(null, Object.fromEntries(Object.values(S.d).map(d => [d.id, d.name + ' ' + d.room])), () => ['sensor'], estEnergie);
+    if (c.meteo === undefined) c.meteo = Object.keys(HA.states).find(e => e.startsWith('weather.')) || null;
+    if (c.tempInt === undefined) c.tempInt = haDeviner(null, { t: 'interieur salon maison' }, () => ['sensor'], estTemp).t
+      || Object.values(HA.states).find(estTemp)?.entity_id || null;
     saveCfg();
     await haCall({ type: 'subscribe_events', event_type: 'state_changed' });
     HA.ok = true; HA.err = null; S.conn = 'maison';
     Object.keys(S.d).forEach(id => haPull(id));
+    haEnergie(); planifierPrieres();
   } catch (e) {
     HA.ok = false; HA.err = e; S.conn = 'injoignable';
     HA.retry = setTimeout(haConnect, 15000);
@@ -1423,6 +1552,7 @@ function haMessage(m) {
     const { entity_id, new_state } = m.event.data;
     if (new_state) HA.states[entity_id] = new_state;
     for (const [id, eid] of Object.entries(S.cfg.map || {})) if (eid === entity_id) haPull(id, true);
+    if (entity_id === S.cfg.meteo || entity_id === S.cfg.tempInt) patchMeteo();
   }
 }
 const instant = d => JSON.stringify({ on: d.on, bri: d.bri, playing: d.playing, vol: d.vol, color: d.color, mode: d.mode });
@@ -1480,12 +1610,14 @@ function haPush(id) {
 const DEV_DOMAINS = { dimmer: ['light'], led: ['light'], switch: ['light', 'switch'], tv: ['media_player'] };
 const SCENE_DOMAINS = ['script', 'scene', 'input_button', 'button', 'automation'];
 const norm = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-function haDeviner(_, noms, domainesDe) {
+const estEnergie = x => x.attributes?.device_class === 'energy' || /^(k?Wh)$/.test(x.attributes?.unit_of_measurement || '');
+const estTemp = x => x.attributes?.device_class === 'temperature' && /°C|°F/.test(x.attributes?.unit_of_measurement || '');
+function haDeviner(_, noms, domainesDe, filtre = () => true) {
   const paires = [];
   for (const [id, nom] of Object.entries(noms)) {
     const mots = norm(nom).split(/[^a-z0-9]+/).filter(m => m.length > 1 && m !== 'de');
     for (const st of Object.values(HA.states)) {
-      if (!domainesDe(id).includes(st.entity_id.split('.')[0])) continue;
+      if (!domainesDe(id).includes(st.entity_id.split('.')[0]) || !filtre(st)) continue;
       const cible = norm(st.entity_id + ' ' + (st.attributes?.friendly_name || ''));
       const score = mots.filter(m => cible.includes(m)).length;
       if (score) paires.push({ id, eid: st.entity_id, score, long: st.entity_id.length });
@@ -1498,8 +1630,8 @@ function haDeviner(_, noms, domainesDe) {
 }
 function appareilsSheet() {
   if (!HA.ok) return toast('Connectez d\'abord Home Assistant');
-  const opts = (domaines, choisi) => ['<option value="">— Aucun (simulé)</option>', ...Object.values(HA.states)
-    .filter(x => domaines.includes(x.entity_id.split('.')[0]))
+  const opts = (domaines, choisi, filtre = () => true) => ['<option value="">— Aucun</option>', ...Object.values(HA.states)
+    .filter(x => domaines.includes(x.entity_id.split('.')[0]) && filtre(x))
     .sort((a, b) => a.entity_id.localeCompare(b.entity_id))
     .map(x => `<option value="${esc(x.entity_id)}" ${x.entity_id === choisi ? 'selected' : ''}>${esc(x.attributes?.friendly_name || x.entity_id)} · ${esc(x.entity_id)}</option>`)].join('');
   openSheet(`
@@ -1511,6 +1643,12 @@ function appareilsSheet() {
     <h3>Scènes</h3>
     ${SCENES.map(x => `<label class="field"><span>${esc(x.name)}</span>
       <select class="in" data-mapsc="${x.id}">${opts(SCENE_DOMAINS, S.cfg.scenes?.[x.id])}</select></label>`).join('')}
+    <h3>Énergie (compteurs en kWh)</h3>
+    ${Object.values(S.d).map(d => `<label class="field"><span>${esc(d.name)}</span>
+      <select class="in" data-mapen="${d.id}">${opts(['sensor'], S.cfg.energie?.[d.id], estEnergie)}</select></label>`).join('')}
+    <h3>Accueil</h3>
+    <label class="field"><span>Météo</span><select class="in" data-mapx="meteo">${opts(['weather'], S.cfg.meteo)}</select></label>
+    <label class="field"><span>Température intérieure</span><select class="in" data-mapx="tempInt">${opts(['sensor'], S.cfg.tempInt, estTemp)}</select></label>
     <button class="done-btn" data-savemap>Enregistrer</button>`);
 }
 // Retour dans l'appli : on vérifie la connexion.
@@ -1554,6 +1692,7 @@ function notify(kind) {
     <div class="nt">${n.t}</div><div class="nb">${n.b}</div>
     <div class="na">${n.a.map((x, i) => `<button class="${i === 0 && n.a.length > 1 ? 'dark' : ''}" data-nact="${kind}:${i}">${x}</button>`).join('')}</div>`;
   el.classList.add('show');
+  natif('LocalNotifications', 'schedule', { notifications: [{ id: 999, title: n.t, body: n.b, channelId: 'rappels', schedule: { at: new Date(Date.now() + 1500).toISOString() } }] }).catch(() => { });
   clearTimeout(notify.t); notify.t = setTimeout(() => el.classList.remove('show'), 7000);
 }
 
@@ -1621,9 +1760,14 @@ $('phone').addEventListener('click', e => {
     $('ztFields').style.display = d.zt ? '' : 'none'; return;
   }
   if (q('[data-wifi]')) {
-    // Dans l'appli : nom du Wi-Fi lu par Android (autorisation de localisation). Ici : exemple.
-    S.cfgDraft.ssid = 'MaBox-1234'; qs('#sheet [data-cfg="ssid"]').value = 'MaBox-1234';
-    toast('Wi-Fi actuel détecté (exemple)'); return showErrors();
+    // Nom du Wi-Fi lu par Android (autorisation de localisation). Dans le navigateur : exemple.
+    return (async () => {
+      if (natifDispo()) await autoriserLocalisation();
+      const v = natifDispo() ? await wifiActuel() : 'MaBox-1234';
+      if (!v) return toast('Wi-Fi introuvable : connectez-vous au Wi-Fi et autorisez la localisation');
+      S.cfgDraft.ssid = v; qs('#sheet [data-cfg="ssid"]').value = v;
+      toast(natifDispo() ? 'Wi-Fi actuel : ' + v : 'Wi-Fi actuel détecté (exemple)'); showErrors();
+    })();
   }
   if ((el = q('[data-copy]'))) { navigator.clipboard?.writeText(el.dataset.copy).catch(() => { }); return toast('Identifiant copié'); }
   if (q('[data-test]')) return testCfg();
@@ -1637,6 +1781,9 @@ $('phone').addEventListener('click', e => {
   if (q('[data-savemap]')) {
     qsa('#sheet select[data-map]').forEach(x => { S.cfg.map[x.dataset.map] = x.value || null; });
     qsa('#sheet select[data-mapsc]').forEach(x => { S.cfg.scenes[x.dataset.mapsc] = x.value || null; });
+    S.cfg.energie = S.cfg.energie || {}; qsa('#sheet select[data-mapen]').forEach(x => { S.cfg.energie[x.dataset.mapen] = x.value || null; });
+    qsa('#sheet select[data-mapx]').forEach(x => { S.cfg[x.dataset.mapx] = x.value || null; });
+    haEnergie();
     saveCfg(); Object.keys(S.d).forEach(id => haPull(id)); closeSheet(); renderAll(); return toast('Appareils associés');
   }
   if (q('[data-savecfg]')) {
@@ -1798,9 +1945,9 @@ function applyTheme() { $('phone').classList.toggle('dark', S.theme === 'sombre'
 darkQuery.addEventListener?.('change', applyTheme);
 applyTheme();
 if (window.Capacitor) document.body.classList.add('native');
-S.profil = loadProfil();
+S.profil = loadProfil(); loadPrieres();
 fitPhone(); renderAll(); tick();
-if (!S.profil.fait) onbStart(); else haConnect();
+if (!S.profil.fait) onbStart(); else { haConnect(); planifierPrieres(); }
 </script>
 </body>
 </html>

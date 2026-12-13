@@ -1,11 +1,13 @@
 {
   "name": "baytii",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
-  "description": "Appli Android Baytii : version maquette dans une WebView (Capacitor), en attendant l'appli React Native.",
+  "description": "Appli Android Baytii : interface web dans Capacitor, connectée à Home Assistant.",
   "dependencies": {
-    "@capacitor/android": "^7.0.0",
-    "@capacitor/cli": "^7.0.0",
-    "@capacitor/core": "^7.0.0"
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/cli": "^9.2.0",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/local-notifications": "^9.0.0",
+    "@capgo/capacitor-wifi": "^9.1.0"
   }
 }

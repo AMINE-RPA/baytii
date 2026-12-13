@@ -475,6 +475,7 @@ const SCENES = [
   { id: 'detente', name: 'Détente', icon: 'leaf' },
   { id: 'dodo',    name: 'Dodo',    icon: 'moon' },
   { id: 'fajr',    name: 'Fajr',    icon: 'sunrise' },
+  { id: 'adhan',   name: 'Test adhan', icon: 'bell' },
 ];
 const LED_MODES = { ambi: 'Ambilight', couleur: 'Couleur', blanc: 'Blanc chaud' };
 const COULEURS = ['#FF9F43', '#FF5E7E', '#8E6CFF', '#3FA9F5', '#2ED3A2', '#FFFFFF'];
@@ -1597,7 +1598,9 @@ async function haConnect() {
     const etats = await haCall({ type: 'get_states' });
     HA.states = Object.fromEntries(etats.map(x => [x.entity_id, x])); HA.nb = etats.length;
     if (!c.map) { c.map = haDeviner(DEV_DOMAINS, Object.fromEntries(Object.values(S.d).map(d => [d.id, d.name])), d => DEV_DOMAINS[S.d[d].type]); }
-    if (!c.scenes) { c.scenes = haDeviner(null, Object.fromEntries(SCENES.map(x => [x.id, x.name])), () => SCENE_DOMAINS); }
+    // associe aussi les scènes ajoutées dans une mise à jour (ex. « Test adhan »), sans toucher aux choix déjà faits
+    const scenesManquantes = SCENES.filter(x => !c.scenes || !(x.id in c.scenes));
+    if (scenesManquantes.length) c.scenes = { ...(c.scenes || {}), ...haDeviner(null, Object.fromEntries(scenesManquantes.map(x => [x.id, x.name])), () => SCENE_DOMAINS) };
     if (!c.energie) c.energie = haDeviner(null, Object.fromEntries(Object.values(S.d).map(d => [d.id, d.name + ' ' + d.room])), () => ['sensor'], estEnergie);
     if (c.meteo === undefined) c.meteo = Object.keys(HA.states).find(e => e.startsWith('weather.')) || null;
     if (c.tempInt === undefined) c.tempInt = haDeviner(null, { t: 'interieur salon maison' }, () => ['sensor'], estTemp).t
@@ -1770,7 +1773,7 @@ function runScene(id) {
     const dom = eid.split('.')[0];
     const service = { script: 'turn_on', scene: 'turn_on', input_button: 'press', button: 'press', automation: 'trigger' }[dom];
     svc(dom, service, eid).then(() => toast(`Scène ${nom} lancée`));
-    S.scene = id === 'dodo' ? null : id; return patchHome();
+    S.scene = id === 'dodo' || id === 'adhan' ? null : id; return patchHome();
   }
   const d = S.d;
   if (id === 'cinema') { Object.assign(d.tv, { on: true, playing: true }); d.salon.on = false; d.entree.on = false; Object.assign(d.led, { on: true, mode: 'ambi' }); }

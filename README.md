@@ -23,3 +23,7 @@ Rien à installer sur le PC : l'APK est compilé par GitHub Actions (`.github/wo
 
 - À chaque envoi sur `main`, l'APK est disponible dans l'onglet **Actions** (artefact `baytii-apk`).
 - Pour publier une version dans les **Releases** : créer un tag, par exemple `git tag v0.3.0 && git push --tags`.
+
+## ZeroTier
+
+L'accès à distance utilise [libzt](https://github.com/zerotier/libzt) (licence BSL 1.1, usage personnel non commercial), compilée pour Android par GitHub Actions. Le téléphone rejoint votre réseau ZeroTier depuis l'appli seulement, sans VPN système. Au premier usage, autorisez l'identifiant affiché dans Réglages → Accès sur my.zerotier.com.

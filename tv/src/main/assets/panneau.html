@@ -69,6 +69,10 @@
   .desc { font-size:10.5px; color:var(--muted); line-height:1.3; margin-top:2px; white-space:normal;
           display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
   .bas { min-width:0; }
+  .duo { display:flex; flex-direction:column; gap:9px; min-width:0; }
+  .f.mini { height:57.5px; flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; padding:8px 11px; border-radius:15px; }
+  .f.mini .ico { width:30px; height:30px; border-radius:10px; }
+  .f.mini .nom { font-size:13px; white-space:normal; line-height:1.15; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
   .lignes { display:flex; flex-direction:column; gap:9px; }
   .f.ligne { flex-direction:row; align-items:center; justify-content:flex-start; gap:12px; height:78px; }
   .f.ligne .bas { flex:1; }
@@ -121,8 +125,12 @@ const ICONES = {
   scene: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.8 1.9 1.9.8-1.9.8L18 20.4l-.8-1.9-1.9-.8 1.9-.8z"/>',
   light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
   switch: '<path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/>',
-  mode: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
+  mode: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  bell: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/>',
+  hdmi: '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 8v5M9.5 10.5L12 13l2.5-2.5"/>'
 };
+// raccourcis rangés à deux dans une même case, chacun sur une demi-hauteur
+const COMPACTS = { "input_button.test_adhan": "bell", "script.tv_hdmi_2": "hdmi" };
 const METEO = { "clear-night":"Nuit claire", cloudy:"Nuageux", exceptional:"Exceptionnel", fog:"Brouillard", hail:"Grêle",
   lightning:"Orage", "lightning-rainy":"Orage", partlycloudy:"Éclaircies", pouring:"Averses", rainy:"Pluie",
   snowy:"Neige", "snowy-rainy":"Neige fondue", sunny:"Ensoleillé", windy:"Venteux", "windy-variant":"Venteux" };
@@ -222,6 +230,9 @@ function carteScene(s) {
   const d = (descriptions && descriptions[s.entity_id]) || "Lancer";
   return `<div class="f" data-id="${esc(s.entity_id)}"><div class="haut">${svg("scene")}</div>
     <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="desc">${esc(d)}</div></div></div>`;
+}
+function carteMini(s) {
+  return `<div class="f mini" data-id="${esc(s.entity_id)}">${svg(COMPACTS[s.entity_id])}<div class="nom">${esc(nomDe(s))}</div></div>`;
 }
 function carteLumiere(s) {
   const on = s.state === "on";
@@ -325,7 +336,8 @@ function rendre(etats) {
   if (sig === signature && elements.length) { mettreAJour(etats, lumieres, conso); return; }
   signature = sig;
   let html = "";
-  if (scenes.length) html += `<h2>Scènes</h2><div class="grille">${scenes.map(carteScene).join("")}</div>`;
+  const minis = scenes.filter(s => COMPACTS[s.entity_id]), normales = scenes.filter(s => !COMPACTS[s.entity_id]);
+  if (scenes.length) html += `<h2>Scènes</h2><div class="grille">${normales.map(carteScene).join("")}${minis.length ? `<div class="duo">${minis.map(carteMini).join("")}</div>` : ""}</div>`;
   if (lumieres.length) {
     const allumees = lumieres.filter(s => s.state === "on").length;
     html += `<h2>Lumières <small>${allumees ? allumees + " allumée" + (allumees > 1 ? "s" : "") : "toutes éteintes"}</small></h2>

@@ -81,6 +81,10 @@ svg{display:block}
   transition:background .3s,color .3s,border-color .3s,transform .15s}
 .scene.on .sq{background:var(--accent);color:var(--on-ink);border-color:var(--accent)}
 .scene:active .sq{transform:scale(.92)}
+/* deux raccourcis dans une même case, chacun sur une demi-hauteur */
+.scene-duo{display:flex;flex-direction:column;gap:4px;flex:none;height:60px}
+.scene-duo .mini{flex:1;display:flex;align-items:center;gap:7px;padding:0 12px 0 9px;border-radius:13px;border:1px solid var(--line);background:var(--card);font-size:12px;color:var(--ink2);white-space:nowrap;transition:transform .15s}
+.scene-duo .mini:active{transform:scale(.95)}
 
 /* ---------- Pièces ---------- */
 .rooms{display:flex;gap:8px;margin-bottom:18px;overflow-x:auto;scrollbar-width:none}
@@ -475,7 +479,8 @@ const SCENES = [
   { id: 'detente', name: 'Détente', icon: 'leaf' },
   { id: 'dodo',    name: 'Dodo',    icon: 'moon' },
   { id: 'fajr',    name: 'Fajr',    icon: 'sunrise' },
-  { id: 'adhan',   name: 'Test adhan', icon: 'bell' },
+  { id: 'adhan',   name: 'Test adhan', icon: 'bell', mini: true },
+  { id: 'hdmi',    name: 'HDMI 2',     icon: 'tv',   mini: true },
 ];
 const LED_MODES = { ambi: 'Ambilight', couleur: 'Couleur', blanc: 'Blanc chaud' };
 const COULEURS = ['#FF9F43', '#FF5E7E', '#8E6CFF', '#3FA9F5', '#2ED3A2', '#FFFFFF'];
@@ -560,8 +565,9 @@ function homeHTML() {
     <div class="amber"><b id="hpName">${np.name} ${np.time}</b><span id="hpIn">dans ${np.in}</span></div>
   </div>
   <div class="row-title"><h2>Scènes</h2></div>
-  <div class="scenes">${SCENES.map(sc => `
+  <div class="scenes">${SCENES.filter(sc => !sc.mini).map(sc => `
     <button class="scene ${S.scene === sc.id ? 'on' : ''}" data-scene="${sc.id}"><span class="sq">${I[sc.icon](24)}</span>${sc.name}</button>`).join('')}
+    <div class="scene-duo">${SCENES.filter(sc => sc.mini).map(sc => `<button class="mini" data-scene="${sc.id}">${I[sc.icon](16)}<span>${sc.name}</span></button>`).join('')}</div>
   </div>
   <div class="row-title"><h2>Appareils</h2><span class="muted" id="nOn"></span></div>
   <div class="rooms">${ROOMS.map(r => `<button class="chip ${S.room === r ? 'on' : ''}" data-room="${r}">${r}</button>`).join('')}</div>
@@ -1789,14 +1795,14 @@ function runScene(id) {
     const dom = eid.split('.')[0];
     const service = { script: 'turn_on', scene: 'turn_on', input_button: 'press', button: 'press', automation: 'trigger' }[dom];
     svc(dom, service, eid).then(() => toast(`Scène ${nom} lancée`));
-    S.scene = id === 'dodo' || id === 'adhan' ? null : id; return patchHome();
+    S.scene = ['dodo', 'adhan', 'hdmi'].includes(id) ? null : id; return patchHome();
   }
   const d = S.d;
   if (id === 'cinema') { Object.assign(d.tv, { on: true, playing: true }); d.salon.on = false; d.entree.on = false; Object.assign(d.led, { on: true, mode: 'ambi' }); }
   if (id === 'detente') Object.assign(d.led, { on: true, mode: 'ambi' });
   if (id === 'dodo') for (const x of Object.values(d)) x.on = false;
   if (id === 'fajr') { Object.assign(d.salon, { on: true, bri: d.salon.fajr }); Object.assign(d.led, { on: true, mode: 'blanc', bri: d.led.fajr }); d.entree.on = true; }
-  S.scene = id === 'dodo' ? null : id;
+  S.scene = ['dodo', 'adhan', 'hdmi'].includes(id) ? null : id;
   patchHome(); Object.keys(d).forEach(haPush);
   toast(`Scène ${nom} activée`);
 }

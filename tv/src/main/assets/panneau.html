@@ -3,67 +3,126 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
-  :root { --fond:#10232A; --ardoise:#3D4D55; --gris:#A79E9C; --beige:#D3C3B9; --caramel:#B58863; }
+  /* Thème clair, dans l'esprit de la toute première maquette de Baytii */
+  :root {
+    --bg:#F7F4F1; --card:#FFFFFF; --ink:#10232A; --ink2:#3D4D55; --muted:#8F8684; --line:#E9E1DB;
+    --soft:#F1ECE8; --amber:#B58863; --amber-bg:#F4EAE0; --track:#E3D8D0; --on-ink:#F5F0EC; --ink-soft:#24404A;
+    --ease:cubic-bezier(.2,.8,.2,1);
+  }
   * { box-sizing:border-box; margin:0; padding:0; }
   html, body { height:100%; background:transparent; overflow:hidden; }
-  body { font-family:system-ui, sans-serif; color:var(--beige); }
-  #panneau { height:100%; background:rgba(16,35,42,.96); border-left:2px solid var(--ardoise);
-             box-shadow:-12px 0 40px rgba(0,0,0,.45); display:flex; flex-direction:column; }
-  header { padding:18px 20px 12px; border-bottom:1px solid var(--ardoise); }
-  .ligne1 { display:flex; align-items:baseline; justify-content:space-between; }
-  .marque { font-size:20px; font-weight:700; color:var(--caramel); letter-spacing:.3px; }
-  #heure { font-size:26px; font-weight:600; font-variant-numeric:tabular-nums; }
-  .infos { margin-top:6px; font-size:13px; color:var(--gris); display:flex; gap:12px; flex-wrap:wrap; }
-  .infos b { color:var(--beige); font-weight:600; }
-  #liste { flex:1; overflow:hidden; padding:6px 12px 20px; position:relative; }
-  #defile { transition:transform .18s ease; }
-  h2 { font-size:12px; text-transform:uppercase; letter-spacing:1.2px; color:var(--caramel); margin:16px 8px 6px; }
-  .f { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:12px; margin:3px 0;
-       border:2px solid transparent; transition:background .12s, border-color .12s, transform .12s; }
-  .f.sel { background:var(--ardoise); border-color:var(--caramel); transform:scale(1.02); }
-  .ico { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; background:rgba(61,77,85,.7); flex:none; }
-  .ico svg { width:18px; height:18px; stroke:var(--beige); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
-  .on .ico { background:var(--caramel); }
-  .on .ico svg { stroke:var(--fond); }
-  .nom { flex:1; font-size:15px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .val { font-size:13px; color:var(--gris); font-variant-numeric:tabular-nums; }
-  .on .val { color:var(--beige); }
-  .barre { height:4px; border-radius:2px; background:rgba(167,158,156,.25); margin-top:5px; overflow:hidden; }
-  .barre i { display:block; height:100%; background:var(--caramel); }
-  .info { padding:6px 12px; display:flex; justify-content:space-between; font-size:14px; }
-  .info span:last-child { color:var(--gris); font-variant-numeric:tabular-nums; }
-  footer { padding:10px 20px; font-size:11px; color:var(--gris); border-top:1px solid var(--ardoise); }
-  #msg { padding:30px 22px; font-size:15px; line-height:1.5; }
-  .flash { animation:flash .5s; }
-  @keyframes flash { 50% { background:var(--caramel); } }
+  body { font-family:'Outfit', system-ui, sans-serif; color:var(--ink); padding:18px 18px 18px 6px; }
+
+  /* Panneau flottant : détaché des bords de l'écran, coins arrondis */
+  #panneau { height:100%; background:var(--bg); border-radius:30px; overflow:hidden; display:flex; flex-direction:column;
+             box-shadow:0 24px 60px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.6) inset; }
+
+  header { padding:20px 22px 6px; }
+  .ligne1 { display:flex; align-items:center; justify-content:space-between; }
+  .marque { display:flex; align-items:center; gap:9px; font-size:19px; font-weight:500; }
+  .logo { width:32px; height:32px; border-radius:11px; background:var(--ink); display:grid; place-items:center; }
+  .logo svg { width:17px; height:17px; stroke:var(--on-ink); fill:none; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; }
+  #heure { font-size:28px; font-weight:400; letter-spacing:-.5px; font-variant-numeric:tabular-nums; }
+
+  .bandeau { display:grid; grid-template-columns:1fr 1fr 1fr; margin:14px 0 4px; padding:11px 0;
+             border-top:1px solid var(--line); border-bottom:1px solid var(--line); }
+  .bandeau div { text-align:center; display:flex; flex-direction:column; gap:1px; min-width:0; }
+  .bandeau div + div { border-left:1px solid var(--line); }
+  .bandeau b { font-weight:500; font-size:15px; white-space:nowrap; }
+  .bandeau span { font-size:10.5px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 4px; }
+  .bandeau .ambre b { color:var(--amber); }
+
+  #liste { flex:1; overflow:hidden; padding:0 16px; position:relative; }
+  #defile { transition:transform .22s var(--ease); padding:4px 4px 24px; }
+  h2 { font-size:13px; font-weight:500; color:var(--ink2); margin:16px 4px 8px; display:flex; justify-content:space-between; }
+  h2 small { font-weight:300; color:var(--muted); font-size:11px; }
+
+  .grille { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+
+  /* Cartes rectangulaires */
+  .f { position:relative; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:12px 13px;
+       display:flex; flex-direction:column; justify-content:space-between; gap:10px; min-height:84px;
+       transition:background .45s var(--ease), color .45s var(--ease), border-color .45s var(--ease),
+                  transform .28s var(--ease), box-shadow .28s var(--ease); will-change:transform; }
+  .f.large { flex-direction:row; align-items:center; min-height:66px; gap:12px; }
+  .f.on { background:var(--ink); color:var(--on-ink); border-color:var(--ink); }
+  .f.sel { transform:translateY(-2px) scale(1.04); box-shadow:0 0 0 3px var(--amber), 0 14px 28px rgba(16,35,42,.18); border-color:transparent; z-index:2; }
+  .f .ico { transition:background .45s var(--ease), transform .28s var(--ease); }
+  .f.sel .ico { transform:scale(1.08); }
+  .etat, .pct { transition:color .45s var(--ease); }
+
+  /* Ouverture : les éléments arrivent en cascade */
+  .entree header > *, .entree h2, .entree .f, .entree .conso { animation:monte .55s var(--ease) backwards; animation-delay:calc(var(--i, 0) * 35ms + 60ms); }
+  @keyframes monte { from { opacity:0; transform:translateY(14px) scale(.98); } }
+  #heure { transition:opacity .3s; }
+
+  .ico { width:34px; height:34px; border-radius:11px; background:var(--soft); display:grid; place-items:center; flex:none; transition:background .3s; }
+  .ico svg { width:18px; height:18px; stroke:var(--ink); fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
+  .f.on .ico { background:var(--ink-soft); }
+  .f.on .ico svg { stroke:var(--on-ink); }
+  .haut { display:flex; align-items:flex-start; justify-content:space-between; gap:6px; }
+  .corps { flex:1; min-width:0; }
+  .nom { font-size:13.5px; font-weight:500; line-height:1.2; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .etat { font-size:11px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
+  .f.on .etat { color:#AEB8BB; }
+  .barre { height:5px; border-radius:3px; background:var(--soft); margin-top:7px; overflow:hidden; }
+  .f.on .barre { background:var(--ink-soft); }
+  .barre i { display:block; height:100%; background:var(--amber); border-radius:3px; transition:width .3s var(--ease); }
+  .pct { font-size:17px; font-weight:400; font-variant-numeric:tabular-nums; flex:none; }
+
+  .inter { width:30px; height:18px; border-radius:99px; background:var(--track); position:relative; flex:none; transition:background .3s; }
+  .inter i { position:absolute; top:2px; left:2px; width:14px; height:14px; border-radius:50%; background:#fff;
+             box-shadow:0 1px 2px rgba(0,0,0,.2); transition:left .25s var(--ease); }
+  .f.on .inter { background:var(--amber); }
+  .f.on .inter i { left:14px; }
+
+  .conso { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:4px 14px; }
+  .conso div { display:flex; justify-content:space-between; padding:9px 0; font-size:12.5px; }
+  .conso div + div { border-top:1px solid var(--line); }
+  .conso span:last-child { color:var(--ink2); font-weight:500; font-variant-numeric:tabular-nums; }
+
+  footer { padding:10px 18px 14px; font-size:10.5px; color:var(--muted); text-align:center; }
+  footer kbd { font-family:inherit; background:var(--card); border:1px solid var(--line); border-radius:6px; padding:1px 5px; color:var(--ink2); }
+  #msg { padding:26px 8px; font-size:14px; line-height:1.55; color:var(--ink2); }
+  .flash { animation:appui .5s var(--ease); }
+  @keyframes appui { 0% { transform:translateY(-2px) scale(1.04); } 35% { transform:translateY(0) scale(.95); } 100% { transform:translateY(-2px) scale(1.04); } }
+  .f::after { content:""; position:absolute; inset:0; border-radius:inherit; background:radial-gradient(circle at 50% 50%, rgba(181,136,99,.35), transparent 70%);
+              opacity:0; pointer-events:none; }
+  .flash::after { animation:onde .6s var(--ease); }
+  @keyframes onde { 0% { opacity:1; transform:scale(.4); } 100% { opacity:0; transform:scale(1.4); } }
+  #defile > * { transition:opacity .3s; }
 </style>
 </head>
 <body>
 <div id="panneau">
   <header>
-    <div class="ligne1"><span class="marque">Baytii</span><span id="heure">--:--</span></div>
-    <div class="infos" id="infos"></div>
+    <div class="ligne1">
+      <span class="marque"><span class="logo"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg></span>Baytii</span>
+      <span id="heure">--:--</span>
+    </div>
+    <div class="bandeau" id="bandeau"></div>
   </header>
   <div id="liste"><div id="defile"></div></div>
-  <footer>▲▼ choisir · OK activer · ◀▶ intensité · Retour fermer</footer>
+  <footer><kbd>OK</kbd> activer · <kbd>◀ ▶</kbd> intensité · <kbd>Retour</kbd> fermer</footer>
 </div>
 <script>
 "use strict";
 const B = window.Baytii;
 const ICONES = {
-  scene: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="3"/>',
+  scene: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.8 1.9 1.9.8-1.9.8L18 20.4l-.8-1.9-1.9-.8 1.9-.8z"/>',
   light: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
-  switch: '<rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="16" cy="12" r="2"/>',
+  switch: '<path d="M12 3v8"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/>',
   mode: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>'
 };
 const METEO = { "clear-night":"Nuit claire", cloudy:"Nuageux", exceptional:"Exceptionnel", fog:"Brouillard", hail:"Grêle",
-  lightning:"Orage", "lightning-rainy":"Orage et pluie", partlycloudy:"Éclaircies", pouring:"Averses", rainy:"Pluie",
+  lightning:"Orage", "lightning-rainy":"Orage", partlycloudy:"Éclaircies", pouring:"Averses", rainy:"Pluie",
   snowy:"Neige", "snowy-rainy":"Neige fondue", sunny:"Ensoleillé", windy:"Venteux", "windy-variant":"Venteux" };
 const PRIERES = [["fajr","Fajr"],["dhuhr","Dhuhr"],["dhohr","Dhuhr"],["asr","Asr"],["maghrib","Maghrib"],["isha","Isha"]];
 
 let config = { pret:false, masquer:"" };
-let elements = [];   // éléments sélectionnables : { id, domaine, el }
+let elements = [];
 let index = 0;
 let minuterie = null, inactivite = null;
 
@@ -81,17 +140,27 @@ function api(methode, chemin, corps) {
 }
 
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c])); }
-function nomDe(s) { return (s.attributes.friendly_name || s.entity_id).replace(/\s+/g, " ").trim(); }
+function nomDe(s) {
+  let n = (s.attributes.friendly_name || s.entity_id).replace(/\s+/g, " ").trim();
+  // « LUMIERE ENTREE » → « lumiere entree » (mots tout en majuscules), puis majuscule en tête
+  n = n.replace(/\b[A-ZÀ-Ý]{2,}\b/g, m => m.toLowerCase());
+  // « Eclairage plaque de cuisson Plaque de cuisson » → retire la fin répétée
+  const mots = n.split(" ");
+  for (let k = Math.floor(mots.length / 2); k >= 2; k--) {
+    const fin = mots.slice(-k).join(" ").toLowerCase();
+    if (mots.slice(0, -k).join(" ").toLowerCase().includes(fin)) { n = mots.slice(0, -k).join(" "); break; }
+  }
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
 function hhmm(d) { return d.toLocaleTimeString("fr-FR", { hour:"2-digit", minute:"2-digit" }); }
-
 function horloge() { document.getElementById("heure").textContent = hhmm(new Date()); }
 
-function entete(etats) {
-  const parts = [];
+function bandeau(etats) {
+  const cases = [];
   const meteo = etats.find(s => s.entity_id.startsWith("weather."));
   if (meteo) {
     const t = meteo.attributes.temperature;
-    parts.push(`<span><b>${t != null ? Math.round(t) + "°" : ""}</b> ${esc(METEO[meteo.state] || meteo.state)}</span>`);
+    cases.push(`<div><b>${t != null ? Math.round(t) + "°" : "–"}</b><span>${esc(METEO[meteo.state] || meteo.state)}</span></div>`);
   }
   const maintenant = Date.now();
   let prochaine = null;
@@ -103,10 +172,13 @@ function entete(etats) {
     if (isNaN(d) || d.getTime() < maintenant) continue;
     if (!prochaine || d < prochaine.d) prochaine = { nom:p[1], d };
   }
-  if (prochaine) parts.push(`<span>${prochaine.nom} <b>${hhmm(prochaine.d)}</b></span>`);
+  if (prochaine) cases.push(`<div class="ambre"><b>${hhmm(prochaine.d)}</b><span>${prochaine.nom}</span></div>`);
   const total = etats.find(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W" && /total/i.test(s.entity_id));
-  if (total) parts.push(`<span>⚡ <b>${Math.round(parseFloat(total.state))} W</b></span>`);
-  document.getElementById("infos").innerHTML = parts.join("");
+  if (total) cases.push(`<div><b>${Math.round(parseFloat(total.state))} W</b><span>Maintenant</span></div>`);
+  const el = document.getElementById("bandeau");
+  el.style.gridTemplateColumns = `repeat(${Math.max(1, cases.length)}, 1fr)`;
+  el.innerHTML = cases.join("");
+  el.style.display = cases.length ? "" : "none";
 }
 
 function masque(id) {
@@ -118,63 +190,119 @@ function trier(etats) {
   const ok = s => !masque(s.entity_id) && s.state !== "unavailable" && !s.attributes.hidden;
   const par = d => etats.filter(s => s.entity_id.startsWith(d + ".") && ok(s));
   const lumieres = par("light");
-  const nomsLumieres = new Set(lumieres.map(s => nomDe(s).toLowerCase()));
-  const sections = [
-    ["Scènes", [...par("input_button"), ...par("scene"), ...par("script")], "scene"],
-    ["Lumières", lumieres, "light"],
-    ["Interrupteurs", par("switch").filter(s => ![...nomsLumieres].some(n => nomDe(s).toLowerCase().includes(n) || n.includes(nomDe(s).toLowerCase()))), "switch"],
-    ["Modes", par("input_boolean"), "mode"]
-  ];
-  const conso = etats.filter(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W"
-    && !masque(s.entity_id) && !/total/i.test(s.entity_id) && parseFloat(s.state) > 0)
-    .sort((a, b) => parseFloat(b.state) - parseFloat(a.state)).slice(0, 5);
-  return { sections, conso };
+  const noms = lumieres.map(s => nomDe(s).toLowerCase());
+  const inter = par("switch").filter(s => { const n = nomDe(s).toLowerCase(); return !noms.some(l => n.includes(l) || l.includes(n)); });
+  return {
+    scenes: [...par("input_button"), ...par("scene"), ...par("script")],
+    lumieres,
+    autres: [...inter, ...par("input_boolean")],
+    conso: etats.filter(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W"
+      && !masque(s.entity_id) && !/total/i.test(s.entity_id) && parseFloat(s.state) > 0)
+      .sort((a, b) => parseFloat(b.state) - parseFloat(a.state)).slice(0, 5)
+  };
 }
 
+function svg(nom) { return `<span class="ico"><svg viewBox="0 0 24 24">${ICONES[nom]}</svg></span>`; }
+
+function carteScene(s) {
+  return `<div class="f" data-id="${esc(s.entity_id)}"><div class="haut">${svg("scene")}</div>
+    <div><div class="nom">${esc(nomDe(s))}</div><div class="etat">Lancer</div></div></div>`;
+}
+function carteLumiere(s) {
+  const on = s.state === "on";
+  const varie = s.attributes.brightness != null || (s.attributes.supported_color_modes || []).some(m => m !== "onoff");
+  const pct = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
+  const droite = on ? (s.attributes.brightness != null ? `${pct}<small style="font-size:11px"> %</small>` : "") : "";
+  const barre = varie ? `<div class="barre"><i style="width:${pct}%"></i></div>` : "";
+  return `<div class="f large${on ? " on" : ""}" data-id="${esc(s.entity_id)}">${svg("light")}
+    <div class="corps"><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Allumée" : "Éteinte"}</div>${barre}</div>
+    <span class="pct">${droite}</span></div>`;
+}
+function carteInter(s) {
+  const on = s.state === "on";
+  const ico = s.entity_id.startsWith("switch.") ? "switch" : "mode";
+  return `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><div class="haut">${svg(ico)}<span class="inter"><i></i></span></div>
+    <div><div class="nom">${esc(nomDe(s))}</div><div class="etat">${on ? "Activé" : "Désactivé"}</div></div></div>`;
+}
+
+let signature = "";
 function rendre(etats) {
-  entete(etats);
+  bandeau(etats);
   const ancien = elements[index] && elements[index].id;
-  const { sections, conso } = trier(etats);
+  const { scenes, lumieres, autres, conso } = trier(etats);
+  const sig = [...scenes, ...lumieres, ...autres].map(s => s.entity_id).join() + "|" + conso.map(s => s.entity_id).join();
+  if (sig === signature && elements.length) { mettreAJour(etats, lumieres, conso); return; }
+  signature = sig;
   let html = "";
-  for (const [titre, liste, ico] of sections) {
-    if (!liste.length) continue;
-    html += `<h2>${titre}</h2>`;
-    for (const s of liste) {
-      const d = s.entity_id.split(".")[0];
-      const on = s.state === "on";
-      let val = "";
-      let barre = "";
-      if (d === "light") {
-        const pct = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
-        val = on ? (s.attributes.brightness != null ? pct + " %" : "Allumée") : "Éteinte";
-        if (on && s.attributes.brightness != null) barre = `<div class="barre"><i style="width:${pct}%"></i></div>`;
-      } else if (d === "switch" || d === "input_boolean") val = on ? "Activé" : "Désactivé";
-      else if (d === "input_button" || d === "scene" || d === "script") val = "Lancer";
-      html += `<div class="f${on ? " on" : ""}" data-id="${esc(s.entity_id)}"><span class="ico"><svg viewBox="0 0 24 24">${ICONES[ico]}</svg></span>`
-            + `<div class="nom">${esc(nomDe(s))}${barre}</div><span class="val">${val}</span></div>`;
-    }
+  if (scenes.length) html += `<h2>Scènes</h2><div class="grille">${scenes.map(carteScene).join("")}</div>`;
+  if (lumieres.length) {
+    const allumees = lumieres.filter(s => s.state === "on").length;
+    html += `<h2>Lumières <small>${allumees ? allumees + " allumée" + (allumees > 1 ? "s" : "") : "toutes éteintes"}</small></h2>
+      <div style="display:flex;flex-direction:column;gap:9px">${lumieres.map(carteLumiere).join("")}</div>`;
   }
-  if (conso.length) {
-    html += `<h2>Consommation</h2>`;
-    for (const s of conso) html += `<div class="info"><span>${esc(nomDe(s))}</span><span>${Math.round(parseFloat(s.state))} W</span></div>`;
-  }
+  if (autres.length) html += `<h2>Modes</h2><div class="grille">${autres.map(carteInter).join("")}</div>`;
+  if (conso.length) html += `<h2>Consommation</h2><div class="conso">${conso.map(s =>
+    `<div><span>${esc(nomDe(s))}</span><span>${Math.round(parseFloat(s.state))} W</span></div>`).join("")}</div>`;
   document.getElementById("defile").innerHTML = html;
+  document.querySelectorAll("#defile > *, .f").forEach((el, k) => el.style.setProperty("--i", k));
   elements = [...document.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:el.dataset.id.split(".")[0], el }));
   const retrouve = elements.findIndex(e => e.id === ancien);
-  index = retrouve >= 0 ? retrouve : Math.min(index, Math.max(0, elements.length - 1));
-  selectionner(index);
+  selectionner(retrouve >= 0 ? retrouve : Math.min(index, Math.max(0, elements.length - 1)));
+}
+
+/* Rafraîchissement sans tout redessiner : les couleurs et barres glissent vers leur nouvel état */
+function mettreAJour(etats, lumieres, conso) {
+  const parId = Object.fromEntries(etats.map(s => [s.entity_id, s]));
+  for (const e of elements) {
+    const s = parId[e.id]; if (!s) continue;
+    const on = s.state === "on";
+    if (e.domaine === "input_button" || e.domaine === "scene" || e.domaine === "script") continue;
+    if (e.el.classList.contains("on") !== on) e.el.classList.toggle("on", on);
+    const etat = e.el.querySelector(".etat");
+    if (e.domaine === "light") {
+      etat.textContent = on ? "Allumée" : "Éteinte";
+      const pct = on && s.attributes.brightness != null ? Math.round(s.attributes.brightness / 2.55) : 0;
+      const barre = e.el.querySelector(".barre i");
+      if (barre) barre.style.width = pct + "%";
+      e.el.querySelector(".pct").innerHTML = on && s.attributes.brightness != null ? `${pct}<small style="font-size:11px"> %</small>` : "";
+    } else etat.textContent = on ? "Activé" : "Désactivé";
+  }
+  const allumees = lumieres.filter(s => s.state === "on").length;
+  const petit = document.querySelector("h2 small");
+  if (petit) petit.textContent = allumees ? allumees + " allumée" + (allumees > 1 ? "s" : "") : "toutes éteintes";
+  const boite = document.querySelector(".conso");
+  if (boite) boite.innerHTML = conso.map(s => `<div><span>${esc(nomDe(s))}</span><span>${Math.round(parseFloat(s.state))} W</span></div>`).join("");
 }
 
 function selectionner(i) {
   if (!elements.length) return;
   index = Math.max(0, Math.min(elements.length - 1, i));
   elements.forEach((e, k) => e.el.classList.toggle("sel", k === index));
-  // fait défiler pour garder l'élément choisi visible
   const liste = document.getElementById("liste"), defile = document.getElementById("defile");
   const el = elements[index].el;
-  const haut = el.offsetTop, h = liste.clientHeight;
-  const decalage = Math.max(0, Math.min(haut - h / 3, defile.scrollHeight - h + 20));
+  const h = liste.clientHeight;
+  // le titre de section au-dessus reste visible quand on arrive en haut d'une section
+  const decalage = Math.max(0, Math.min(el.offsetTop - h / 3, defile.scrollHeight - h));
   defile.style.transform = `translateY(${-decalage}px)`;
+}
+
+/* Navigation à la télécommande : va vers la carte la plus proche dans la direction choisie */
+function deplacer(dx, dy) {
+  if (!elements.length) return;
+  const centre = el => { const r = el.getBoundingClientRect(); return { x:r.left + r.width / 2, y:r.top + r.height / 2, r }; };
+  const a = centre(elements[index].el);
+  let meilleur = -1, score = Infinity;
+  elements.forEach((e, k) => {
+    if (k === index) return;
+    const b = centre(e.el);
+    const vx = b.x - a.x, vy = b.y - a.y;
+    const avant = dx ? vx * dx : vy * dy;            // distance dans la direction voulue
+    const cote = dx ? Math.abs(vy) : Math.abs(vx);   // écart sur le côté
+    if (avant <= 4) return;
+    const s = avant + cote * 2.2;
+    if (s < score) { score = s; meilleur = k; }
+  });
+  if (meilleur >= 0) selectionner(meilleur);
 }
 
 async function charger() {
@@ -199,24 +327,34 @@ function activer() {
   else service(e.domaine, "toggle", id);
 }
 
-function intensite(sens) {
+/* ◀ ▶ : sur une lumière, règle l'intensité ; ailleurs, passe à la carte d'à côté */
+function horizontal(sens) {
   const e = elements[index];
-  if (!e || e.domaine !== "light") return;
-  service("light", "turn_on", { entity_id:e.id, brightness_step_pct: sens * 10 });
+  if (e && e.domaine === "light") {
+    const barre = e.el.querySelector(".barre i");
+    if (barre) {
+      const actuel = parseFloat(barre.style.width) || 0;
+      const nouveau = Math.max(1, Math.min(100, actuel + sens * 10));
+      barre.style.width = nouveau + "%";
+      e.el.querySelector(".pct").innerHTML = `${nouveau}<small style="font-size:11px"> %</small>`;
+      e.el.classList.add("on");
+    }
+    service("light", "turn_on", { entity_id:e.id, brightness_step_pct: sens * 10 });
+  } else deplacer(sens, 0);
 }
 
 function reveil() {
   clearTimeout(inactivite);
-  inactivite = setTimeout(() => B.fermer(), 45000); // se referme seul après 45 s sans toucher
+  inactivite = setTimeout(() => B.fermer(), 45000);
 }
 
 document.addEventListener("keydown", ev => {
   reveil();
   switch (ev.key) {
-    case "ArrowDown": selectionner(index + 1); break;
-    case "ArrowUp": selectionner(index - 1); break;
-    case "ArrowRight": intensite(+1); break;
-    case "ArrowLeft": intensite(-1); break;
+    case "ArrowDown": deplacer(0, 1); break;
+    case "ArrowUp": deplacer(0, -1); break;
+    case "ArrowRight": horizontal(+1); break;
+    case "ArrowLeft": horizontal(-1); break;
     case "Enter": case " ": activer(); break;
     case "Escape": case "GoBack": case "BrowserBack": B.fermer(); break;
     default: return;
@@ -229,10 +367,15 @@ window.ouverture = () => {
   horloge();
   reveil();
   if (!config.pret) {
-    document.getElementById("defile").innerHTML = `<div id="msg">Baytii TV n'est pas encore relié à Home Assistant.<br><br>Ouvre l'appli <b>Baytii TV</b> depuis l'accueil de la télé pour le configurer.</div>`;
+    document.getElementById("bandeau").style.display = "none";
+    document.getElementById("defile").innerHTML = `<div id="msg"><b>Presque prêt !</b><br><br>Baytii TV n'est pas encore relié à Home Assistant. Ouvre l'appli <b>Baytii TV</b> depuis l'accueil de la télé pour entrer l'adresse et le jeton.</div>`;
     return;
   }
-  charger();
+  signature = "";
+  const panneau = document.getElementById("panneau");
+  panneau.classList.remove("entree"); void panneau.offsetWidth; panneau.classList.add("entree");
+  clearTimeout(window.finEntree);
+  charger().then(() => { window.finEntree = setTimeout(() => panneau.classList.remove("entree"), 1200); });
   clearInterval(minuterie);
   minuterie = setInterval(() => { horloge(); charger(); }, 4000);
 };

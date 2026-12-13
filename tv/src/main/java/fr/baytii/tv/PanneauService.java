@@ -6,6 +6,8 @@ import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.DecelerateInterpolator;
 import android.view.KeyEvent;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
@@ -57,7 +59,7 @@ public class PanneauService extends AccessibilityService {
     @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
     private void creer() {
         DisplayMetrics m = getResources().getDisplayMetrics();
-        largeur = Math.round(m.widthPixels * 0.36f);
+        largeur = Math.round(m.widthPixels * 0.38f);
         cadre = new FrameLayout(this);
         cadre.setBackgroundColor(Color.TRANSPARENT);
         web = new WebView(this);
@@ -91,10 +93,11 @@ public class PanneauService extends AccessibilityService {
             } catch (Exception e) {
                 return;
             }
-            cadre.setTranslationX(largeur);
+            cadre.setTranslationX(largeur * 0.6f);
+            cadre.setAlpha(0f);
         }
         ouvert = true;
-        cadre.animate().translationX(0).setDuration(220).start();
+        cadre.animate().translationX(0).alpha(1f).setDuration(380).setInterpolator(new DecelerateInterpolator(2.2f)).start();
         web.requestFocus();
         web.evaluateJavascript("window.ouverture && window.ouverture()", null);
     }
@@ -103,7 +106,7 @@ public class PanneauService extends AccessibilityService {
         if (!ouvert || cadre == null) return;
         ouvert = false;
         web.evaluateJavascript("window.fermeture && window.fermeture()", null);
-        cadre.animate().translationX(largeur).setDuration(180).withEndAction(() -> {
+        cadre.animate().translationX(largeur * 0.6f).alpha(0f).setDuration(240).setInterpolator(new AccelerateInterpolator(1.6f)).withEndAction(() -> {
             try { wm.removeView(cadre); } catch (Exception ignore) { }
         }).start();
     }

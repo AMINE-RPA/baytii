@@ -102,7 +102,16 @@
   #modale { position:absolute; inset:0; background:rgba(16,35,42,.38); display:flex; align-items:center; padding:18px; z-index:10; border-radius:inherit; animation:fondu .16s ease-out; }
   #modale .boite { background:var(--bg); border-radius:24px; padding:18px 16px 16px; width:100%; animation:monte .2s var(--ease); }
   #modale h3 { font-size:17px; font-weight:500; margin:0 4px 4px; }
-  #modale p { font-size:11.5px; color:var(--muted); margin:0 4px 14px; }
+  #modale p { font-size:11.5px; color:var(--muted); margin:0 4px 12px; }
+  #modale { align-items:stretch; }
+  #modale .boite { overflow:hidden; }
+  .horaires { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:12px; }
+  .horaires div { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 2px; text-align:center; display:flex; flex-direction:column; gap:2px; }
+  .horaires span { font-size:10.5px; color:var(--muted); }
+  .horaires b { font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; }
+  .horaires .proch { background:var(--ink); border-color:var(--ink); }
+  .horaires .proch span { color:#AEB8BB; }
+  .horaires .proch b { color:var(--amber); }
   @keyframes fondu { from { opacity:0; } }
 </style>
 </head>
@@ -232,7 +241,8 @@ function carteScene(s) {
     <div class="bas"><div class="nom">${esc(nomDe(s))}</div><div class="desc">${esc(d)}</div></div></div>`;
 }
 function carteMini(s) {
-  return `<div class="f mini" data-id="${esc(s.entity_id)}">${svg(COMPACTS[s.entity_id])}<div class="nom">${esc(nomDe(s))}</div></div>`;
+  const nom = s.entity_id === TEST_ADHAN ? "Prière" : nomDe(s);
+  return `<div class="f mini" data-id="${esc(s.entity_id)}">${svg(COMPACTS[s.entity_id])}<div class="nom">${esc(nom)}</div></div>`;
 }
 function carteLumiere(s) {
   const on = s.state === "on";
@@ -329,6 +339,7 @@ async function chargerDescriptions(etats) {
 
 let signature = "";
 function rendre(etats) {
+  derniersEtats = etats;
   bandeau(etats);
   const ancien = elements[index] && elements[index].id;
   const { scenes, lumieres, autres, conso } = trier(etats);
@@ -436,21 +447,48 @@ async function service(domaine, action, donnees) {
   setTimeout(() => charger(true), 1600);
 }
 
-/* « Test adhan » ouvre une petite fenêtre : Tester l'adhan / Prière terminée */
-const TEST_ADHAN = "input_button.test_adhan", FIN_PRIERE = "input_button.priere_terminee";
-let modale = null;   // { elements, index } de la liste, mis de côté pendant que la fenêtre est ouverte
+/* « Prière » ouvre une page : horaires du jour, délai d'allumage de la télé, Tester l'adhan, Prière terminée */
+const TEST_ADHAN = "input_button.test_adhan", FIN_PRIERE = "input_button.priere_terminee", AVANCE = "input_number.allumage_tv_avant_adhan";
+let modale = null;   // { elements, index } de la liste, mis de côté pendant que la page est ouverte
+let derniersEtats = [];
+function horairesDuJour() {
+  const liste = [];
+  for (const [cle, nom] of PRIERES) {
+    const s = derniersEtats.find(x => x.entity_id.startsWith("sensor.") && x.entity_id.includes(cle) && !isNaN(new Date(x.state)));
+    if (s && !liste.some(l => l.nom === nom)) liste.push({ nom, d:new Date(s.state) });
+  }
+  return liste.sort((a, b) => a.d - b.d);
+}
+function texteAvance(v) { return v > 0 ? `${v} min avant l'adhan` : "À l'heure de l'adhan"; }
 function ouvrirModale() {
-  const choix = (id, ico, nom, txt) => `<div class="f ligne" data-id="${id}">${svg(ico)}<div class="bas"><div class="nom">${nom}</div><div class="etat">${txt}</div></div></div>`;
+  const choix = (id, ico, nom, txt, extra = "") => `<div class="f ligne" data-id="${id}">${svg(ico)}<div class="bas"><div class="nom">${nom}</div><div class="etat">${txt}</div></div>${extra}</div>`;
+  const h = horairesDuJour(), maintenant = Date.now();
+  const prochaine = h.find(x => x.d.getTime() > maintenant);
+  const av = derniersEtats.find(x => x.entity_id === AVANCE);
+  const v = av ? Math.round(parseFloat(av.state)) : 15;
   const div = document.createElement("div");
   div.id = "modale";
-  div.innerHTML = `<div class="boite"><h3>Adhan</h3><p>OK pour choisir · Retour pour fermer</p><div class="lignes">
-    ${choix(TEST_ADHAN, "scene", "Tester l'adhan", "Lance l'adhan maintenant sur la télé")}
-    ${choix(FIN_PRIERE, "mode", "Prière terminée", "Arrête le clignotement et le rallumage de la télé")}</div></div>`;
+  div.innerHTML = `<div class="boite"><h3>Prière</h3><p>◀ ▶ pour régler · OK pour choisir · Retour pour fermer</p>
+    <div class="horaires">${h.map(x => `<div class="${x === prochaine ? "proch" : ""}"><span>${x.nom}</span><b>${hhmm(x.d)}</b></div>`).join("")}</div>
+    <div class="lignes">
+    ${av ? choix(AVANCE, "mode", "Allumer la télé", texteAvance(v), `<span class="pct">${v}<small style="font-size:11px"> min</small></span>`) : ""}
+    ${choix(TEST_ADHAN, "bell", "Tester l'adhan", "Lance l'adhan maintenant sur la télé")}
+    ${choix(FIN_PRIERE, "scene", "Prière terminée", "Arrête le clignotement et le rallumage de la télé")}</div></div>`;
   document.getElementById("panneau").appendChild(div);
-  modale = { elements, index };
-  elements = [...div.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:"input_button", el }));
+  modale = { elements, index, avance:v };
+  elements = [...div.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:el.dataset.id.split(".")[0], el }));
   index = 0;
   elements.forEach((e, k) => e.el.classList.toggle("sel", k === 0));
+}
+function reglerAvance(sens) {
+  const e = elements[index];
+  if (!e || e.id !== AVANCE) return;
+  const v = Math.max(0, Math.min(60, modale.avance + sens * 5));
+  modale.avance = v;
+  e.el.querySelector(".pct").innerHTML = `${v}<small style="font-size:11px"> min</small>`;
+  e.el.querySelector(".etat").textContent = texteAvance(v);
+  clearTimeout(modale.envoi);
+  modale.envoi = setTimeout(() => api("POST", "/api/services/input_number/set_value", { entity_id:AVANCE, value:v }), 500);
 }
 function fermerModale() {
   if (!modale) return false;
@@ -465,7 +503,7 @@ window.retour = fermerModale;
 function activer() {
   const e = elements[index];
   if (!e) return;
-  if (modale) { service("input_button", "press", { entity_id:e.id }); setTimeout(fermerModale, 250); return; }
+  if (modale) { if (e.domaine !== "input_button") return; service("input_button", "press", { entity_id:e.id }); setTimeout(fermerModale, 250); return; }
   if (e.id === TEST_ADHAN) { ouvrirModale(); return; }
   e.el.classList.remove("flash"); void e.el.offsetWidth; e.el.classList.add("flash");
   const id = { entity_id:e.id };
@@ -513,8 +551,8 @@ document.addEventListener("keydown", ev => {
   switch (ev.key) {
     case "ArrowDown": deplacer(0, 1); break;
     case "ArrowUp": deplacer(0, -1); break;
-    case "ArrowRight": if (!modale) horizontal(+1); break;
-    case "ArrowLeft": if (!modale) horizontal(-1); break;
+    case "ArrowRight": if (modale) reglerAvance(+1); else horizontal(+1); break;
+    case "ArrowLeft": if (modale) reglerAvance(-1); else horizontal(-1); break;
     case "Enter": case " ": activer(); break;
     case "Escape": case "GoBack": case "BrowserBack": if (!fermerModale()) B.fermer(); break;
     default: return;

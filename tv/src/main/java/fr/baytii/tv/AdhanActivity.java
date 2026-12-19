@@ -22,7 +22,9 @@ import android.widget.TextView;
  * Écran de l'adhan : affiché en plein écran à l'heure de la prière, joue l'adhan puis se referme.
  * Lancé par Home Assistant (ADB) :
  *   am start -n fr.baytii.tv/.AdhanActivity --es priere Dhuhr --es heure 12:50 [--es lieu "Mosquée …"]
- * OK ou Retour arrête l'adhan.
+ *   [--es horaires "Fajr 07:00,Dhuhr 12:52,…"] [--es test 1] [--es son /chemin/adhan.mp3]
+ * En test, OK ou Retour arrête l'adhan ; pour un vrai adhan, l'écran reste jusqu'à la fin.
+ * Son : le fichier « son » s'il est lisible, sinon /data/local/tmp/baytii-adhan.mp3, sinon le son intégré.
  */
 public class AdhanActivity extends Activity {
     private static final int FOND = Color.parseColor("#F7F4F1");
@@ -34,11 +36,28 @@ public class AdhanActivity extends Activity {
     private MediaPlayer lecteur;
     private AudioManager audio;
     private AudioFocusRequest focus;
+    private boolean test;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        afficher();
+        jouer();
+    }
+
+    // déjà ouvert (ex. un test encore affiché) : on remplace par la nouvelle prière
+    @Override
+    protected void onNewIntent(android.content.Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        arreter();
+        afficher();
+        jouer();
+    }
+
+    private void afficher() {
+        test = "1".equals(valeur("test", ""));
         String priere = valeur("priere", "la prière");
         String heure = valeur("heure", "");
         String lieu = valeur("lieu", "");
@@ -63,18 +82,46 @@ public class AdhanActivity extends Activity {
         carte.addView(texte(priere, 54, ENCRE, true));
         if (!heure.isEmpty()) carte.addView(texte(heure, 26, AMBRE, false));
         if (!lieu.isEmpty()) carte.addView(texte(lieu, 15, GRIS, false));
-        TextView aide = texte("OK ou Retour pour arrêter l'adhan", 13, GRIS, false);
-        aide.setPadding(0, dp(22), 0, 0);
-        carte.addView(aide);
+        String horaires = valeur("horaires", "");
+        if (!horaires.isEmpty()) carte.addView(ligneHoraires(horaires, priere));
+        if (test) {
+            TextView aide = texte("Test · OK ou Retour pour arrêter l'adhan", 13, GRIS, false);
+            aide.setPadding(0, dp(18), 0, 0);
+            carte.addView(aide);
+        }
 
-        fond.addView(carte, new LinearLayout.LayoutParams(dp(460), LinearLayout.LayoutParams.WRAP_CONTENT));
+        fond.addView(carte, new LinearLayout.LayoutParams(dp(560), LinearLayout.LayoutParams.WRAP_CONTENT));
         setContentView(fond);
 
         carte.setAlpha(0f);
         carte.setTranslationY(dp(16));
         carte.animate().alpha(1f).translationY(0).setDuration(260).start();
+    }
 
-        jouer();
+    /* Les cinq prières du jour, celle de maintenant en ambre */
+    private LinearLayout ligneHoraires(String horaires, String priere) {
+        LinearLayout ligne = new LinearLayout(this);
+        ligne.setOrientation(LinearLayout.HORIZONTAL);
+        ligne.setPadding(0, dp(22), 0, 0);
+        for (String p : horaires.split(",")) {
+            String[] m = p.trim().split(" ");
+            if (m.length < 2) continue;
+            boolean ici = priere.toLowerCase().contains(m[0].toLowerCase());
+            LinearLayout col = new LinearLayout(this);
+            col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(Gravity.CENTER_HORIZONTAL);
+            col.setPadding(0, dp(8), 0, dp(8));
+            if (ici) {
+                GradientDrawable f = new GradientDrawable();
+                f.setColor(Color.parseColor("#F4ECE5"));
+                f.setCornerRadius(dp(14));
+                col.setBackground(f);
+            }
+            col.addView(texte(m[0], 13, ici ? AMBRE : GRIS, ici));
+            col.addView(texte(m[1], 17, ici ? AMBRE : ENCRE, ici));
+            ligne.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return ligne;
     }
 
     private String valeur(String cle, String defaut) {
@@ -109,7 +156,15 @@ public class AdhanActivity extends Activity {
             audio.requestAudioFocus(focus);
         }
         try {
-            lecteur = MediaPlayer.create(this, R.raw.adhan, attributs, audio.generateAudioSessionId());
+            java.io.File f = new java.io.File(valeur("son", "/data/local/tmp/baytii-adhan.mp3"));
+            if (f.canRead() && f.length() > 10000) {
+                lecteur = new MediaPlayer();
+                lecteur.setAudioAttributes(attributs);
+                lecteur.setDataSource(f.getAbsolutePath());
+                lecteur.prepare();
+            } else {
+                lecteur = MediaPlayer.create(this, R.raw.adhan, attributs, audio.generateAudioSessionId());
+            }
             lecteur.setOnCompletionListener(m -> finish());
             lecteur.start();
         } catch (Exception e) {
@@ -120,20 +175,27 @@ public class AdhanActivity extends Activity {
     @Override
     public boolean onKeyDown(int code, KeyEvent ev) {
         if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER || code == KeyEvent.KEYCODE_BACK) {
-            finish();
+            if (test) finish(); // vrai adhan : on ne peut pas l'arrêter
             return true;
         }
         return super.onKeyDown(code, ev);
     }
 
     @Override
+    public void onBackPressed() { if (test) finish(); }
+
+    @Override
     protected void onDestroy() {
+        arreter();
+        super.onDestroy();
+    }
+
+    private void arreter() {
         if (lecteur != null) {
             try { lecteur.stop(); } catch (Exception ignore) { }
             lecteur.release();
             lecteur = null;
         }
         if (audio != null && focus != null && Build.VERSION.SDK_INT >= 26) audio.abandonAudioFocusRequest(focus);
-        super.onDestroy();
     }
 }

@@ -156,20 +156,47 @@ public class AdhanActivity extends Activity {
             audio.requestAudioFocus(focus);
         }
         try {
-            java.io.File f = new java.io.File(valeur("son", "/data/local/tmp/baytii-adhan.mp3"));
-            if (f.canRead() && f.length() > 10000) {
-                lecteur = new MediaPlayer();
-                lecteur.setAudioAttributes(attributs);
-                lecteur.setDataSource(f.getAbsolutePath());
+            lecteur = new MediaPlayer();
+            lecteur.setAudioAttributes(attributs);
+            java.io.File perso = sonPerso();
+            if (perso != null) {
+                try (java.io.FileInputStream in = new java.io.FileInputStream(perso)) {
+                    lecteur.setDataSource(in.getFD());
+                    lecteur.prepare();
+                } catch (Exception e) {
+                    android.util.Log.w("BaytiiTV", "son perso illisible, son intégré", e);
+                    lecteur.reset();
+                    lecteur.setAudioAttributes(attributs);
+                    perso = null;
+                }
+            }
+            if (perso == null) {
+                android.content.res.AssetFileDescriptor afd = getResources().openRawResourceFd(R.raw.adhan);
+                lecteur.setDataSource(afd.getFileDescriptor(), afd.getStartOffset(), afd.getLength());
+                afd.close();
                 lecteur.prepare();
-            } else {
-                lecteur = MediaPlayer.create(this, R.raw.adhan, attributs, audio.generateAudioSessionId());
             }
             lecteur.setOnCompletionListener(m -> finish());
             lecteur.start();
         } catch (Exception e) {
+            android.util.Log.e("BaytiiTV", "adhan", e);
             finish();
         }
+    }
+
+    /* Son choisi : copié dans le stockage de l'appli (le lecteur du système ne lit pas /data/local/tmp) */
+    private java.io.File sonPerso() {
+        java.io.File src = new java.io.File(valeur("son", "/data/local/tmp/baytii-adhan.mp3"));
+        java.io.File local = new java.io.File(getFilesDir(), "adhan.mp3");
+        try {
+            if (src.canRead() && src.length() > 10000 && (local.length() != src.length() || local.lastModified() < src.lastModified())) {
+                try (java.io.InputStream in = new java.io.FileInputStream(src); java.io.OutputStream out = new java.io.FileOutputStream(local)) {
+                    byte[] t = new byte[65536]; int n;
+                    while ((n = in.read(t)) > 0) out.write(t, 0, n);
+                }
+            }
+        } catch (Exception e) { android.util.Log.w("BaytiiTV", "copie du son", e); }
+        return local.length() > 10000 ? local : null;
     }
 
     @Override

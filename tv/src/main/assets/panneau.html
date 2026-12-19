@@ -448,7 +448,7 @@ async function service(domaine, action, donnees) {
 }
 
 /* « Prière » ouvre une page : horaires du jour, délai d'allumage de la télé, Tester l'adhan, Prière terminée */
-const TEST_ADHAN = "input_button.test_adhan", FIN_PRIERE = "input_button.priere_terminee", AVANCE = "input_number.allumage_tv_avant_adhan";
+const TEST_ADHAN = "input_button.test_adhan", FIN_PRIERE = "input_button.priere_terminee", AVANCE = "input_number.adhan_avant_la_priere";
 let modale = null;   // { elements, index } de la liste, mis de côté pendant que la page est ouverte
 let derniersEtats = [];
 function horairesDuJour() {
@@ -459,19 +459,19 @@ function horairesDuJour() {
   }
   return liste.sort((a, b) => a.d - b.d);
 }
-function texteAvance(v) { return v > 0 ? `${v} min avant l'adhan` : "À l'heure de l'adhan"; }
+function texteAvance(v) { return v > 0 ? `${v} min avant l'heure de la prière` : "À l'heure de la prière"; }
 function ouvrirModale() {
   const choix = (id, ico, nom, txt, extra = "") => `<div class="f ligne" data-id="${id}">${svg(ico)}<div class="bas"><div class="nom">${nom}</div><div class="etat">${txt}</div></div>${extra}</div>`;
   const h = horairesDuJour(), maintenant = Date.now();
   const prochaine = h.find(x => x.d.getTime() > maintenant);
   const av = derniersEtats.find(x => x.entity_id === AVANCE);
-  const v = av ? Math.round(parseFloat(av.state)) : 15;
+  const v = av ? Math.round(parseFloat(av.state)) : 0;
   const div = document.createElement("div");
   div.id = "modale";
   div.innerHTML = `<div class="boite"><h3>Prière</h3><p>◀ ▶ pour régler · OK pour choisir · Retour pour fermer</p>
     <div class="horaires">${h.map(x => `<div class="${x === prochaine ? "proch" : ""}"><span>${x.nom}</span><b>${hhmm(x.d)}</b></div>`).join("")}</div>
     <div class="lignes">
-    ${av ? choix(AVANCE, "mode", "Allumer la télé", texteAvance(v), `<span class="pct">${v}<small style="font-size:11px"> min</small></span>`) : ""}
+    ${av ? choix(AVANCE, "bell", "Heure de l'adhan", texteAvance(v), `<span class="pct">${v}<small style="font-size:11px"> min</small></span>`) : ""}
     ${choix(TEST_ADHAN, "bell", "Tester l'adhan", "Lance l'adhan maintenant sur la télé")}
     ${choix(FIN_PRIERE, "scene", "Prière terminée", "Arrête le clignotement et le rallumage de la télé")}</div></div>`;
   document.getElementById("panneau").appendChild(div);

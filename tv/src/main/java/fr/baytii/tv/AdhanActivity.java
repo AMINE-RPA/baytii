@@ -196,14 +196,15 @@ public class AdhanActivity extends Activity {
             try {
                 int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
                 int v = Math.min(cible, max);
-                try { am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); } catch (Exception ignore) { }
-                for (int n = 0; n < 120; n++) {
-                    Thread.sleep(40);
+                // le son part vers l'appareil HDMI (CEC) : un pas à la fois, en attendant que la TV ait pris le précédent
+                long debut = System.currentTimeMillis();
+                for (int n = 0; n < 80 && System.currentTimeMillis() - debut < 15000; n++) {
                     int c = am.getStreamVolume(AudioManager.STREAM_MUSIC);
                     if (c == v) break;
                     am.adjustStreamVolume(AudioManager.STREAM_MUSIC, c < v ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+                    for (int t = 0; t < 40 && am.getStreamVolume(AudioManager.STREAM_MUSIC) == c; t++) Thread.sleep(25);
                 }
-                android.util.Log.i("BaytiiTV", "volume " + am.getStreamVolume(AudioManager.STREAM_MUSIC));
+                android.util.Log.i("BaytiiTV", "volume " + am.getStreamVolume(AudioManager.STREAM_MUSIC) + " en " + (System.currentTimeMillis() - debut) + " ms");
             } catch (Exception e) { android.util.Log.w("BaytiiTV", "volume", e); }
         }).start();
     }

@@ -1,6 +1,6 @@
 {
   "name": "baytii",
-  "version": "0.8.6",
+  "version": "0.8.7",
   "private": true,
   "description": "Appli Android Baytii : interface web dans Capacitor, connectée à Home Assistant.",
   "dependencies": {

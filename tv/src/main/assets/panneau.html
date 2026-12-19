@@ -105,13 +105,19 @@
   #modale p { font-size:11.5px; color:var(--muted); margin:0 4px 12px; }
   #modale { align-items:stretch; }
   #modale .boite { overflow:hidden; }
-  .horaires { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin-bottom:12px; }
-  .horaires div { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:8px 2px; text-align:center; display:flex; flex-direction:column; gap:2px; }
+  .f.horaires { height:auto; display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:10px; padding:6px; border-radius:18px; }
+  #modale .lignes { gap:7px; }
+  #modale .f.ligne { height:62px; padding:9px 13px; }
+  #modale .f.ligne .etat { font-size:10.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  #modale .f.ligne .inter { margin-left:auto; }
+  .horaires div { background:var(--soft); border:1px solid transparent; border-radius:13px; padding:7px 2px; text-align:center; display:flex; flex-direction:column; gap:2px; }
   .horaires span { font-size:10.5px; color:var(--muted); }
   .horaires b { font-size:14px; font-weight:500; font-variant-numeric:tabular-nums; }
-  .horaires .proch { background:var(--ink); border-color:var(--ink); }
-  .horaires .proch span { color:#AEB8BB; }
   .horaires .proch b { color:var(--amber); }
+  .horaires .choisie { background:var(--ink); }
+  .horaires .choisie span { color:#AEB8BB; }
+  .horaires .choisie b { color:#fff; }
+  .horaires .choisie.proch b { color:var(--amber); }
   @keyframes fondu { from { opacity:0; } }
 </style>
 </head>
@@ -226,7 +232,7 @@ function trier(etats) {
     // les scènes temporaires créées par les automatisations (scene.create) n'ont pas d'id : on les cache
     scenes: [...par("input_button").filter(s => s.entity_id !== FIN_PRIERE), ...par("scene").filter(s => s.attributes.id != null), ...par("script")],
     lumieres,
-    autres: [...inter, ...par("input_boolean")],
+    autres: [...inter, ...par("input_boolean").filter(s => !/^input_boolean.(adhan|clignotement)_/.test(s.entity_id))],
     conso: etats.filter(s => s.entity_id.startsWith("sensor.") && s.attributes.unit_of_measurement === "W"
       && !masque(s.entity_id) && !/total/i.test(s.entity_id) && parseFloat(s.state) > 0)
       .sort((a, b) => parseFloat(b.state) - parseFloat(a.state)).slice(0, 5)
@@ -447,8 +453,10 @@ async function service(domaine, action, donnees) {
   setTimeout(() => charger(true), 1600);
 }
 
-/* « Prière » ouvre une page : horaires du jour, délai d'allumage de la télé, Tester l'adhan, Prière terminée */
-const TEST_ADHAN = "input_button.test_adhan", FIN_PRIERE = "input_button.priere_terminee", AVANCE = "input_number.adhan_avant_la_priere";
+/* « Prière » ouvre une page : on choisit une prière (◀ ▶), puis ses réglages :
+   adhan sur la télé, avance de l'adhan, clignotement des lumières et sa durée, test de cette prière. */
+const TEST_ADHAN = "input_button.test_adhan", FIN_PRIERE = "input_button.priere_terminee", A_TESTER = "input_select.priere_a_tester";
+const CLES = [["fajr","Fajr"],["dhuhr","Dhuhr"],["asr","Asr"],["maghrib","Maghrib"],["isha","Isha"]];
 let modale = null;   // { elements, index } de la liste, mis de côté pendant que la page est ouverte
 let derniersEtats = [];
 function horairesDuJour() {
@@ -459,36 +467,95 @@ function horairesDuJour() {
   }
   return liste.sort((a, b) => a.d - b.d);
 }
-function texteAvance(v) { return v > 0 ? `${v} min avant l'heure de la prière` : "À l'heure de la prière"; }
+// valeur d'un réglage : celle choisie sur la page si on vient de la changer, sinon celle de Home Assistant
+function reglage(id, defaut) {
+  if (modale && id in modale.vals) return modale.vals[id];
+  const s = derniersEtats.find(x => x.entity_id === id);
+  if (!s) return defaut;
+  return id.startsWith("input_number.") ? Math.round(parseFloat(s.state)) : s.state === "on";
+}
+const REGLAGES = {
+  adhan:  k => ({ id:`input_boolean.adhan_${k}`, ico:"bell", nom:"Adhan sur la télé", type:"oui" ,
+                  txt:v => v ? "Allume la télé 15 min avant et lance l'adhan" : "Pas d'adhan pour cette prière" }),
+  avance: k => ({ id:`input_number.avance_adhan_${k}`, ico:"mode", nom:"Heure de l'adhan", type:"nb", pas:5, min:0, max:60,
+                  txt:v => v > 0 ? `${v} min avant l'heure de la prière` : "À l'heure de la prière" }),
+  clign:  k => ({ id:`input_boolean.clignotement_${k}`, ico:"light", nom:"Clignotement", type:"oui",
+                  txt:v => v ? "Les lumières clignotent et la télé reste allumée" : "Pas de clignotement" }),
+  duree:  k => ({ id:`input_number.duree_clignotement_${k}`, ico:"switch", nom:"Durée du clignotement", type:"nb", pas:1, min:1, max:15,
+                  txt:v => `Pendant ${v} min` })
+};
+function ligneReglage(r) {
+  const v = reglage(r.id, r.type === "nb" ? r.min : false);
+  const droite = r.type === "nb" ? `<span class="pct">${v}<small style="font-size:11px"> min</small></span>` : `<span class="inter"><i></i></span>`;
+  return `<div class="f ligne${r.type === "oui" && v ? " on" : ""}" data-id="${r.id}">${svg(r.ico)}<div class="bas"><div class="nom">${r.nom}</div><div class="etat">${r.txt(v)}</div></div>${droite}</div>`;
+}
 function ouvrirModale() {
-  const choix = (id, ico, nom, txt, extra = "") => `<div class="f ligne" data-id="${id}">${svg(ico)}<div class="bas"><div class="nom">${nom}</div><div class="etat">${txt}</div></div>${extra}</div>`;
-  const h = horairesDuJour(), maintenant = Date.now();
-  const prochaine = h.find(x => x.d.getTime() > maintenant);
-  const av = derniersEtats.find(x => x.entity_id === AVANCE);
-  const v = av ? Math.round(parseFloat(av.state)) : 0;
+  const h = horairesDuJour();
+  const proch = h.find(x => x.d.getTime() > Date.now());
+  const k = proch ? (CLES.find(c => c[1] === proch.nom) || CLES[0])[0] : "fajr";
   const div = document.createElement("div");
   div.id = "modale";
-  div.innerHTML = `<div class="boite"><h3>Prière</h3><p>◀ ▶ pour régler · OK pour choisir · Retour pour fermer</p>
-    <div class="horaires">${h.map(x => `<div class="${x === prochaine ? "proch" : ""}"><span>${x.nom}</span><b>${hhmm(x.d)}</b></div>`).join("")}</div>
-    <div class="lignes">
-    ${av ? choix(AVANCE, "bell", "Heure de l'adhan", texteAvance(v), `<span class="pct">${v}<small style="font-size:11px"> min</small></span>`) : ""}
-    ${choix(TEST_ADHAN, "bell", "Tester l'adhan", "Lance l'adhan maintenant sur la télé")}
-    ${choix(FIN_PRIERE, "scene", "Prière terminée", "Arrête le clignotement et le rallumage de la télé")}</div></div>`;
   document.getElementById("panneau").appendChild(div);
-  modale = { elements, index, avance:v };
-  elements = [...div.querySelectorAll(".f")].map(el => ({ id:el.dataset.id, domaine:el.dataset.id.split(".")[0], el }));
-  index = 0;
-  elements.forEach((e, k) => e.el.classList.toggle("sel", k === 0));
+  modale = { elements, index, vals:{}, k, h, proch };
+  dessinerModale(0);
 }
-function reglerAvance(sens) {
+function dessinerModale(sel) {
+  const { k, h, proch } = modale;
+  const nom = CLES.find(c => c[0] === k)[1];
+  const hor = CLES.map(([c, n]) => {
+    const x = h.find(y => y.nom === n);
+    return `<div class="${c === k ? "choisie" : ""}${x && x === proch ? " proch" : ""}"><span>${n}</span><b>${x ? hhmm(x.d) : "–"}</b></div>`;
+  }).join("");
+  const r = Object.values(REGLAGES).map(f => f(k));
+  document.getElementById("modale").innerHTML = `<div class="boite"><h3>Prière</h3><p>◀ ▶ pour changer · OK pour choisir · Retour pour fermer</p>
+    <div class="f horaires" data-id="priere">${hor}</div>
+    <div class="lignes">${r.map(ligneReglage).join("")}
+    <div class="f ligne" data-id="${TEST_ADHAN}">${svg("scene")}<div class="bas"><div class="nom">Tester l'adhan de ${nom}</div><div class="etat">Lance la prière ${nom} maintenant, avec ses réglages</div></div></div>
+    <div class="f ligne" data-id="${FIN_PRIERE}">${svg("scene")}<div class="bas"><div class="nom">Prière terminée</div><div class="etat">Arrête le clignotement et le rallumage de la télé</div></div></div></div></div>`;
+  elements = [...document.querySelectorAll("#modale .f")].map(el => ({ id:el.dataset.id, domaine:el.dataset.id.split(".")[0], el }));
+  index = Math.min(sel, elements.length - 1);
+  elements.forEach((e, n) => e.el.classList.toggle("sel", n === index));
+}
+function reglageDe(id) { return Object.values(REGLAGES).map(f => f(modale.k)).find(r => r.id === id); }
+function modaleHorizontal(sens) {
   const e = elements[index];
-  if (!e || e.id !== AVANCE) return;
-  const v = Math.max(0, Math.min(60, modale.avance + sens * 5));
-  modale.avance = v;
+  if (!e) return;
+  if (e.id === "priere") {
+    const i = CLES.findIndex(c => c[0] === modale.k);
+    modale.k = CLES[(i + sens + CLES.length) % CLES.length][0];
+    dessinerModale(0);
+    return;
+  }
+  const r = reglageDe(e.id);
+  if (!r || r.type !== "nb") return;
+  const v = Math.max(r.min, Math.min(r.max, reglage(r.id, r.min) + sens * r.pas));
+  modale.vals[r.id] = v;
   e.el.querySelector(".pct").innerHTML = `${v}<small style="font-size:11px"> min</small>`;
-  e.el.querySelector(".etat").textContent = texteAvance(v);
+  e.el.querySelector(".etat").textContent = r.txt(v);
   clearTimeout(modale.envoi);
-  modale.envoi = setTimeout(() => api("POST", "/api/services/input_number/set_value", { entity_id:AVANCE, value:v }), 500);
+  modale.envoi = setTimeout(() => api("POST", "/api/services/input_number/set_value", { entity_id:r.id, value:v }), 500);
+}
+function modaleActiver() {
+  const e = elements[index];
+  if (!e) return;
+  e.el.classList.remove("flash"); void e.el.offsetWidth; e.el.classList.add("flash");
+  const r = reglageDe(e.id);
+  if (r && r.type === "oui") {
+    const v = !reglage(r.id, false);
+    modale.vals[r.id] = v;
+    e.el.classList.toggle("on", v);
+    e.el.querySelector(".etat").textContent = r.txt(v);
+    api("POST", `/api/services/input_boolean/turn_${v ? "on" : "off"}`, { entity_id:r.id });
+    return;
+  }
+  if (e.id === TEST_ADHAN) {
+    api("POST", "/api/services/input_select/select_option", { entity_id:A_TESTER, option:modale.k })
+      .then(() => service("input_button", "press", { entity_id:TEST_ADHAN }));
+    setTimeout(fermerModale, 250);
+  } else if (e.id === FIN_PRIERE) {
+    service("input_button", "press", { entity_id:FIN_PRIERE });
+    setTimeout(fermerModale, 250);
+  }
 }
 function fermerModale() {
   if (!modale) return false;
@@ -503,7 +570,7 @@ window.retour = fermerModale;
 function activer() {
   const e = elements[index];
   if (!e) return;
-  if (modale) { if (e.domaine !== "input_button") return; service("input_button", "press", { entity_id:e.id }); setTimeout(fermerModale, 250); return; }
+  if (modale) { modaleActiver(); return; }
   if (e.id === TEST_ADHAN) { ouvrirModale(); return; }
   e.el.classList.remove("flash"); void e.el.offsetWidth; e.el.classList.add("flash");
   const id = { entity_id:e.id };
@@ -551,8 +618,8 @@ document.addEventListener("keydown", ev => {
   switch (ev.key) {
     case "ArrowDown": deplacer(0, 1); break;
     case "ArrowUp": deplacer(0, -1); break;
-    case "ArrowRight": if (modale) reglerAvance(+1); else horizontal(+1); break;
-    case "ArrowLeft": if (modale) reglerAvance(-1); else horizontal(-1); break;
+    case "ArrowRight": if (modale) modaleHorizontal(+1); else horizontal(+1); break;
+    case "ArrowLeft": if (modale) modaleHorizontal(-1); else horizontal(-1); break;
     case "Enter": case " ": activer(); break;
     case "Escape": case "GoBack": case "BrowserBack": if (!fermerModale()) B.fermer(); break;
     default: return;

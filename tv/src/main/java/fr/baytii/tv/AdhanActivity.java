@@ -155,6 +155,7 @@ public class AdhanActivity extends Activity {
             focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributs).build();
             audio.requestAudioFocus(focus);
         }
+        reglerVolume();
         try {
             lecteur = new MediaPlayer();
             lecteur.setAudioAttributes(attributs);
@@ -182,6 +183,29 @@ public class AdhanActivity extends Activity {
             android.util.Log.e("BaytiiTV", "adhan", e);
             finish();
         }
+    }
+
+    /* Volume demandé (--es volume 20) : on essaie de le fixer d'un coup, puis par petits pas comme la télécommande
+       (la TCL ignore parfois le réglage direct). Fait dans un fil à part pour ne pas bloquer l'écran. */
+    private void reglerVolume() {
+        final int cible;
+        try { cible = Integer.parseInt(valeur("volume", "-1")); } catch (Exception e) { return; }
+        if (cible < 0 || audio == null) return;
+        final AudioManager am = audio;
+        new Thread(() -> {
+            try {
+                int max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int v = Math.min(cible, max);
+                try { am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); } catch (Exception ignore) { }
+                for (int n = 0; n < 120; n++) {
+                    Thread.sleep(40);
+                    int c = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                    if (c == v) break;
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, c < v ? AudioManager.ADJUST_RAISE : AudioManager.ADJUST_LOWER, 0);
+                }
+                android.util.Log.i("BaytiiTV", "volume " + am.getStreamVolume(AudioManager.STREAM_MUSIC));
+            } catch (Exception e) { android.util.Log.w("BaytiiTV", "volume", e); }
+        }).start();
     }
 
     /* Son choisi : copié dans le stockage de l'appli (le lecteur du système ne lit pas /data/local/tmp) */
